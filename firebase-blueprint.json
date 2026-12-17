@@ -1,0 +1,207 @@
+{
+  "entities": {
+    "session": {
+      "title": "ChatSession",
+      "description": "User chat conversation history session",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique session ID"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the session owner"
+        },
+        "title": {
+          "type": "string",
+          "description": "Conversation title",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Session creation timestamp in milliseconds"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Session last updated timestamp in milliseconds"
+        },
+        "messages": {
+          "type": "array",
+          "description": "Array of message objects in conversation"
+        }
+      },
+      "required": ["id", "userId", "title", "createdAt", "updatedAt", "messages"]
+    },
+    "memory": {
+      "title": "EdonraMemory",
+      "description": "User-specific long-term academic memory fact or study preference",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique memory item ID"
+        },
+        "memoryId": {
+          "type": "string",
+          "description": "Firestore document ID alias"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the memory owner"
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of the memory (e.g. student_profile, weak_subject, studying_topic, etc.)",
+          "maxLength": 64
+        },
+        "information": {
+          "type": "string",
+          "description": "The exact remembered knowledge or study preference",
+          "maxLength": 600
+        },
+        "text": {
+          "type": "string",
+          "description": "Backward compatibility text property",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Creation timestamp in milliseconds"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last update timestamp in milliseconds"
+        },
+        "autoDetected": {
+          "type": "boolean",
+          "description": "Whether the memory was automatically detected from a study query"
+        }
+      },
+      "required": ["id", "userId", "category", "createdAt"]
+    },
+    "study_plan": {
+      "title": "EdonraStudyPlan",
+      "description": "User-specific personalized academic study plan and daily task schedule",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique study plan ID"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the plan owner"
+        },
+        "title": {
+          "type": "string",
+          "description": "Study plan title"
+        },
+        "examTarget": {
+          "type": "string",
+          "description": "Target exam or academic goal"
+        },
+        "examDate": {
+          "type": "string",
+          "description": "Target exam date (YYYY-MM-DD)"
+        },
+        "grade": {
+          "type": "string",
+          "description": "Grade / Class of student"
+        },
+        "board": {
+          "type": "string",
+          "description": "Board or educational system"
+        },
+        "dailyStudyMinutes": {
+          "type": "number",
+          "description": "Daily planned study time in minutes"
+        },
+        "subjects": {
+          "type": "array",
+          "description": "Subjects and topic configurations"
+        },
+        "tasks": {
+          "type": "array",
+          "description": "Day-by-day scheduled study tasks"
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Creation timestamp in milliseconds"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last updated timestamp in milliseconds"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether this is the currently active study plan"
+        }
+      },
+      "required": ["id", "title", "examTarget", "tasks", "createdAt"]
+    },
+    "goal": {
+      "title": "StudentGoal",
+      "description": "User-specific academic goal and progress tracker",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique goal ID"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the goal owner"
+        },
+        "title": {
+          "type": "string",
+          "description": "Goal title",
+          "maxLength": 300
+        },
+        "description": {
+          "type": "string",
+          "description": "Goal description or milestones"
+        },
+        "targetDate": {
+          "type": "string",
+          "description": "Target completion date (YYYY-MM-DD)"
+        },
+        "progress": {
+          "type": "number",
+          "description": "Completion percentage (0-100)"
+        },
+        "isCompleted": {
+          "type": "boolean",
+          "description": "Whether the goal is marked complete"
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Creation timestamp in milliseconds"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last updated timestamp in milliseconds"
+        }
+      },
+      "required": ["id", "title", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": "session",
+      "description": "User-specific chat session records isolated by user UID"
+    },
+    "/users/{userId}/memory/{memoryId}": {
+      "schema": "memory",
+      "description": "User-specific EDONRA long-term study memory records isolated by user UID"
+    },
+    "/users/{userId}/study_plans/{planId}": {
+      "schema": "study_plan",
+      "description": "User-specific personalized study plans and progress schedules isolated by user UID"
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": "goal",
+      "description": "User-specific academic goals isolated by user UID"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "EDONRA",
+  "description": "A clean, modern, and intuitive AI chat assistant powered by Gemini.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
