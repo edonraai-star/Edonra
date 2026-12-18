@@ -5,7 +5,10 @@ import firebaseConfig from "../firebase-applet-config.json";
 
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 export const auth = getAuth(app);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId || undefined);
+export const db = getFirestore(
+  app,
+  (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || undefined
+);
 
 export const googleProvider = new GoogleAuthProvider();
 // Force account selection so that users on any device can choose their desired Google account or use another account

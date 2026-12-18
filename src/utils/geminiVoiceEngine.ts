@@ -357,7 +357,7 @@ class GeminiVoiceEngine {
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
         if (errorData.fallbackToBrowser || res.status === 429 || res.status >= 500) {
-          console.warn('[EDONRA Voice] Backend voice unavailable, using natural browser speech fallback.');
+          console.warn('[LUNA Z Voice] Backend voice unavailable, using natural browser speech fallback.');
           this.fallbackSpeakBrowser(spokenText, { ...options, targetVoice: selectedVoice });
           return;
         }
@@ -376,7 +376,7 @@ class GeminiVoiceEngine {
 
       this.playDecodedAudio(audioBuffer, options);
     } catch (err: any) {
-      console.warn('[EDONRA Voice Engine] Error playing Gemini voice, trying fallback:', err);
+      console.warn('[LUNA Z Voice Engine] Error playing Gemini voice, trying fallback:', err);
       this.fallbackSpeakBrowser(spokenText, { ...options, targetVoice: selectedVoice });
     }
   }
@@ -445,13 +445,13 @@ class GeminiVoiceEngine {
       const audioBuffer = this.decodePcmToAudioBuffer(data.audio, data.sampleRate || 24000);
       this.playDecodedAudio(audioBuffer, { onEnd });
     } catch (err) {
-      console.error('[EDONRA Voice Engine] Preview failed, using fallback:', err);
+      console.error('[LUNA Z Voice Engine] Preview failed, using fallback:', err);
       const sampleText =
         language === 'hindi'
-          ? 'नमस्ते! मैं एडोनरा हूँ, आपका एआई स्टडी साथी। आइए आज कुछ नया सीखते हैं।'
+          ? 'नमस्ते! मैं लूना ज़ी हूँ, आपकी एआई सहायक। आइए आज कुछ नया सीखते हैं।'
           : language === 'english'
-          ? 'Hello! I am Edonra, your intelligent AI study companion. What would you like to master today?'
-          : 'Hello! Main Edonra hoon, aapka personal AI study companion. Aaj kya seekhna chahenge?';
+          ? 'Hello! I am LUNA Z, your intelligent AI assistant. How can I help you today?'
+          : 'Hello! Main LUNA Z hoon, aapki AI assistant. Aaj kya seekhna ya banana chahenge?';
       this.fallbackSpeakBrowser(sampleText, { onEnd, targetVoice: voice });
     }
   }

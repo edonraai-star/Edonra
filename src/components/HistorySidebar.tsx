@@ -230,7 +230,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = React.memo(
                   No saved conversations yet
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500 max-w-[220px] leading-relaxed">
-                  When you chat with EDONRA, your conversations will be automatically saved here.
+                  When you chat with LUNA Z, your conversations will be automatically saved here.
                 </p>
                 <button
                   type="button"

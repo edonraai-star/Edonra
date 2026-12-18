@@ -184,6 +184,60 @@
         }
       },
       "required": ["id", "title", "createdAt"]
+    },
+    "plugin_connection": {
+      "title": "LunaZPluginConnection",
+      "description": "User-specific LUNA-Z plugin connection metadata and daily usage counters (strictly non-secret metadata only)",
+      "type": "object",
+      "properties": {
+        "pluginId": {
+          "type": "string",
+          "description": "Identifier of the LUNA-Z plugin",
+          "maxLength": 64
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "description": "Connection status",
+          "enum": ["connected", "disconnected", "needs_reauth", "external_only", "builtin"]
+        },
+        "accountLabel": {
+          "type": "string",
+          "description": "Display label or masked key hint (never raw credentials)",
+          "maxLength": 160
+        },
+        "keyHint": {
+          "type": "string",
+          "description": "Masked secret hint",
+          "maxLength": 40
+        },
+        "grantedScopes": {
+          "type": "array",
+          "description": "List of approved permission scope identifiers"
+        },
+        "requestsToday": {
+          "type": "number",
+          "description": "Count of plugin tool calls recorded today"
+        },
+        "requestsTotal": {
+          "type": "number",
+          "description": "Lifetime count of plugin tool calls"
+        },
+        "lastUsedDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD date string",
+          "maxLength": 16
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last updated epoch timestamp in milliseconds"
+        }
+      },
+      "required": ["pluginId", "userId", "status", "requestsToday", "requestsTotal", "updatedAt"]
     }
   },
   "firestore": {
@@ -202,6 +256,10 @@
     "/users/{userId}/goals/{goalId}": {
       "schema": "goal",
       "description": "User-specific academic goals isolated by user UID"
+    },
+    "/users/{userId}/plugin_connections/{pluginId}": {
+      "schema": "plugin_connection",
+      "description": "User-specific LUNA-Z plugin connection status and usage telemetry isolated by user UID"
     }
   }
 }

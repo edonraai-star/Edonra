@@ -128,7 +128,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = React.mem
 
         {/* Modal Box */}
         <div
-          id="edonra-student-profile-modal"
+          id="lunaz-student-profile-modal"
           role="dialog"
           aria-modal="true"
           aria-labelledby="student-profile-modal-title"
@@ -145,7 +145,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = React.mem
                   Student & Academic Profile
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Tailor EDONRA's explanations, examples, and syllabus level
+                  Tailor LUNA Z&apos;s explanations, examples, and syllabus level
                 </p>
               </div>
             </div>
@@ -168,7 +168,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = React.mem
               <Sparkles className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
               <div className="text-xs text-slate-600 leading-relaxed">
                 <strong className="text-indigo-900 font-semibold">Smart Companion Active:</strong>{' '}
-                EDONRA uses this information to calibrate math formulas, textbook terminology, and exam-oriented tips specifically for you.
+                LUNA Z uses this information to calibrate math formulas, textbook terminology, and exam-oriented tips specifically for you.
               </div>
             </div>
 

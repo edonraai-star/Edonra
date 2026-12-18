@@ -1,36 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <defs>
-    <linearGradient id="fav-bg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stopColor="#0B0F19" />
-      <stop offset="100%" stopColor="#1E1B4B" />
+    <linearGradient id="lunaz-fav-bg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#020617" />
+      <stop offset="100%" stop-color="#0F172A" />
     </linearGradient>
-    <linearGradient id="fav-grad" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stopColor="#818CF8" />
-      <stop offset="50%" stopColor="#6366F1" />
-      <stop offset="100%" stopColor="#38BDF8" />
+    <linearGradient id="lunaz-fav-grad" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#818CF8" />
     </linearGradient>
   </defs>
-  <rect width="48" height="48" rx="12" fill="url(#fav-bg)" />
+  <rect width="48" height="48" rx="12" fill="url(#lunaz-fav-bg)" />
   <path
     d="M24 6L40 16.5V31.5L24 42L8 31.5V16.5L24 6Z"
-    stroke="url(#fav-grad)"
-    stroke-width="2.6"
+    stroke="url(#lunaz-fav-grad)"
+    stroke-width="2.4"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
   <path
-    d="M16 18H32M16 24H28M16 30H32"
-    stroke="#93C5FD"
-    stroke-width="2.4"
-    stroke-linecap="round"
-  />
-  <path
-    d="M16 18V30"
-    stroke="url(#fav-grad)"
+    d="M16 17H32L16 31H32"
+    stroke="#E0F2FE"
     stroke-width="2.8"
     stroke-linecap="round"
+    stroke-linejoin="round"
   />
-  <circle cx="34" cy="24" r="2.5" fill="#FFFFFF" />
-  <circle cx="24" cy="6" r="1.5" fill="#818CF8" />
-  <circle cx="24" cy="42" r="1.5" fill="#38BDF8" />
+  <circle cx="33" cy="17" r="2.2" fill="#38BDF8" />
+  <circle cx="15" cy="31" r="2.2" fill="#818CF8" />
 </svg>

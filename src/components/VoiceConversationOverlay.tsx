@@ -288,7 +288,7 @@ export const VoiceConversationOverlay: React.FC<VoiceConversationOverlayProps> =
         resumeContinuousListening();
       }
     } catch (err) {
-      console.warn('[EDONRA Voice AI] Query formulation error:', err);
+      console.warn('[LUNA Z Voice AI] Query formulation error:', err);
       if (isSessionActiveRef.current) {
         resumeContinuousListening();
       }
@@ -416,7 +416,7 @@ export const VoiceConversationOverlay: React.FC<VoiceConversationOverlayProps> =
 
       recognition.start();
     } catch (e) {
-      console.warn('[EDONRA SpeechRecognition start error]:', e);
+      console.warn('[LUNA Z SpeechRecognition start error]:', e);
     }
   };
 
@@ -476,15 +476,15 @@ export const VoiceConversationOverlay: React.FC<VoiceConversationOverlayProps> =
 
   return (
     <div
-      id="edonra-continuous-voice-overlay"
+      id="lunaz-continuous-voice-overlay"
       className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-slate-950/95 backdrop-blur-3xl text-white select-none animate-in fade-in duration-300 px-6 py-8"
     >
       {/* 1. Minimal Top Branding */}
       <header className="w-full max-w-md flex items-center justify-between z-10">
         <div className="flex items-center gap-2.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500 animate-pulse" />
+          <div className="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-sm shadow-sky-400" />
           <span className="text-xs font-semibold tracking-wider text-slate-300 uppercase">
-            EDONRA Voice
+            LUNA Z Voice
           </span>
         </div>
 

@@ -433,7 +433,7 @@ export function addMemory(
   if (isSensitiveInfo(trimmed)) {
     return {
       success: false,
-      reason: "For security and privacy, EDONRA cannot store passwords, API keys, auth tokens, or payment details.",
+      reason: "For security and privacy, LUNA Z cannot store passwords, API keys, auth tokens, or payment details.",
     };
   }
 

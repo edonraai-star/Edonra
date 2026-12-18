@@ -85,12 +85,25 @@ export async function performGoogleSignIn(): Promise<AuthUser> {
   } catch (error: any) {
     console.error("Firebase Google Sign-In error:", error);
     // User-friendly error message translation
+    const rawMsg = String(error?.message || "");
     if (error.code === "auth/popup-closed-by-user") {
       throw new Error("Sign-in cancelled. Please select a Google account to continue.");
     } else if (error.code === "auth/cancelled-popup-request") {
       throw new Error("Only one sign-in window can be open at a time.");
     } else if (error.code === "auth/popup-blocked") {
       throw new Error("Sign-in popup was blocked by the browser. Please allow popups for this site.");
+    } else if (error.code === "auth/unauthorized-domain") {
+      throw new Error(
+        `This domain (${window.location.hostname}) is not authorized in Firebase Authentication > Settings > Authorized domains.`
+      );
+    } else if (
+      rawMsg.includes("access_denied") ||
+      rawMsg.includes("verification process") ||
+      error.code === "auth/internal-error"
+    ) {
+      throw new Error(
+        "Google blocked sign-in (403: access_denied) because the OAuth app is in Testing mode. Add your Google email under Google Cloud Console > Google Auth platform > Audience > Test users."
+      );
     }
     throw new Error(error.message || "Failed to authenticate with Google.");
   }

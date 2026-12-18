@@ -55,6 +55,43 @@ service cloud.firestore {
              data.title.size() <= 300;
     }
 
+    function isValidPluginConnection(data, userId, pluginId) {
+      return data.keys().hasAll(['pluginId', 'userId', 'status', 'requestsToday', 'requestsTotal', 'updatedAt']) &&
+             data.keys().hasOnly([
+               'pluginId',
+               'userId',
+               'status',
+               'accountLabel',
+               'keyHint',
+               'grantedScopes',
+               'requestsToday',
+               'requestsTotal',
+               'lastUsedDate',
+               'updatedAt'
+             ]) &&
+             data.pluginId is string &&
+             data.pluginId == pluginId &&
+             data.pluginId.size() <= 64 &&
+             data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.userId.size() <= 128 &&
+             data.status in ['connected', 'disconnected', 'needs_reauth', 'external_only', 'builtin'] &&
+             data.requestsToday is number &&
+             data.requestsToday >= 0 &&
+             data.requestsTotal is number &&
+             data.requestsTotal >= 0 &&
+             data.updatedAt is number &&
+             (!('accountLabel' in data) || (data.accountLabel is string && data.accountLabel.size() <= 160)) &&
+             (!('keyHint' in data) || (data.keyHint is string && data.keyHint.size() <= 40)) &&
+             (!('lastUsedDate' in data) || (data.lastUsedDate is string && data.lastUsedDate.size() <= 16)) &&
+             (!('grantedScopes' in data) || (
+               data.grantedScopes is list &&
+               data.grantedScopes.size() <= 20 &&
+               (data.grantedScopes.size() == 0 || data.grantedScopes[0] is string)
+             ));
+    }
+
     // User root document
     match /users/{userId} {
       allow get: if isOwner(userId);
@@ -97,6 +134,26 @@ service cloud.firestore {
       allow create: if isOwner(userId) && isValidId(goalId) && isValidGoal(request.resource.data, userId);
       allow update: if isOwner(userId) && isValidId(goalId) && isValidGoal(request.resource.data, userId);
       allow delete: if isOwner(userId) && isValidId(goalId);
+    }
+
+    // User-specific LUNA-Z plugin connection metadata & usage counters
+    match /users/{userId}/plugin_connections/{pluginId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(pluginId) && isValidPluginConnection(request.resource.data, userId, pluginId);
+      allow update: if isOwner(userId) &&
+                       isValidId(pluginId) &&
+                       isValidPluginConnection(request.resource.data, userId, pluginId) &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                         'status',
+                         'accountLabel',
+                         'keyHint',
+                         'grantedScopes',
+                         'requestsToday',
+                         'requestsTotal',
+                         'lastUsedDate',
+                         'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(pluginId);
     }
   }
 }

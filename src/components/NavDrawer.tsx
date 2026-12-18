@@ -13,6 +13,8 @@ import {
   Download,
   Smartphone,
   Mic,
+  Plug,
+  MapPin,
 } from "lucide-react";
 import { AuthUser, ChatSession } from "../types";
 import { AidoLogo } from "./AidoLogo";
@@ -24,6 +26,8 @@ interface NavDrawerProps {
   onOpenVoice?: () => void;
   onOpenSettings: () => void;
   onOpenAccount: () => void;
+  onOpenPlugins?: () => void;
+  onOpenMaps?: () => void;
   onInstallApp?: () => void;
   isInstallable?: boolean;
   sessions: ChatSession[];
@@ -41,6 +45,8 @@ export const NavDrawer: React.FC<NavDrawerProps> = React.memo(
     onOpenVoice,
     onOpenSettings,
     onOpenAccount,
+    onOpenPlugins,
+    onOpenMaps,
     onInstallApp,
     isInstallable,
     sessions = [],
@@ -108,12 +114,12 @@ export const NavDrawer: React.FC<NavDrawerProps> = React.memo(
           aria-label="Navigation Drawer"
           className="relative z-10 flex h-full w-full max-w-[288px] sm:max-w-[310px] flex-col bg-slate-900 text-slate-100 shadow-2xl border-r border-slate-800/80 animate-slideInLeft"
         >
-          {/* TOP AREA: EDONRA Header */}
+          {/* TOP AREA: LUNA Z Header */}
           <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-800/70 bg-slate-950/40">
             <div className="flex items-center gap-2.5">
               <AidoLogo size="sm" variant="glass-dark" withGlow={false} />
               <span className="font-bold tracking-tight text-sm text-slate-100 font-sans">
-                EDONRA
+                LUNA Z
               </span>
             </div>
             <span className="text-[11px] font-semibold text-slate-400">
@@ -152,6 +158,40 @@ export const NavDrawer: React.FC<NavDrawerProps> = React.memo(
                 <span>Voice AI</span>
               </button>
             </div>
+
+            {/* LUNA-Z Plugins & Google Maps Quick Bar */}
+            {(onOpenPlugins || onOpenMaps) && (
+              <div className="grid grid-cols-2 gap-2 mb-3 shrink-0">
+                {onOpenPlugins && (
+                  <button
+                    type="button"
+                    id="btn-drawer-lunaz-plugins"
+                    onClick={() => {
+                      onClose();
+                      onOpenPlugins();
+                    }}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-950/60 px-2.5 py-2 text-[11px] font-semibold text-sky-300 transition hover:bg-sky-900/50 cursor-pointer"
+                  >
+                    <Plug className="h-3.5 w-3.5 text-sky-400" />
+                    <span>LUNA-Z Plugins</span>
+                  </button>
+                )}
+                {onOpenMaps && (
+                  <button
+                    type="button"
+                    id="btn-drawer-google-maps"
+                    onClick={() => {
+                      onClose();
+                      onOpenMaps();
+                    }}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-950/50 px-2.5 py-2 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-900/50 cursor-pointer"
+                  >
+                    <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+                    <span>Maps Explorer</span>
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Item 2: 💬 History Header */}
             <div className="flex items-center justify-between px-1 py-1 mb-1.5 shrink-0 text-slate-400">
@@ -408,7 +448,7 @@ export const NavDrawer: React.FC<NavDrawerProps> = React.memo(
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-semibold text-indigo-200">
-                      Install EDONRA App
+                      Install LUNA Z App
                     </p>
                     <p className="truncate text-[10px] text-indigo-300/70">
                       Add to Android Home Screen

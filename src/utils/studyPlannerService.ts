@@ -428,7 +428,7 @@ export function generatePersonalStudyPlan(options: GeneratePlanOptions): StudyPl
       isWeakTopic: isWeak,
       revisionStep: 1,
       notes: isWeak
-        ? '⚡ High-Priority Concept Master: Read theory carefully, note down formulas & clear doubts with EDONRA.'
+        ? '⚡ High-Priority Concept Master: Read theory carefully, note down formulas & clear doubts with LUNA Z.'
         : 'Core Theory & Concept Understanding: Read notes, grasp fundamentals.',
     });
 
@@ -462,7 +462,7 @@ export function generatePersonalStudyPlan(options: GeneratePlanOptions): StudyPl
       isWeakTopic: isWeak,
       revisionStep: 3,
       notes: isWeak
-        ? 'Extra Practice numericals & PYQs. Ask EDONRA to generate practice questions with step-by-step solutions.'
+        ? 'Extra Practice numericals & PYQs. Ask LUNA Z to generate practice questions with step-by-step solutions.'
         : 'Solve chapter numericals, PYQs, and application questions.',
     });
 

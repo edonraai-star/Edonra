@@ -252,18 +252,16 @@ const CONVERSATIONAL_PHRASE_MAPPINGS: Array<{ pattern: RegExp; replacement: stri
   { pattern: /\b(aapko\s+kya\s+samajh\s+nahi\s+aa\s+raha\s+hai)\b/gi, replacement: 'आपको क्या समझ नहीं आ रहा है?' },
   
   // Ready to help
-  { pattern: /\b(edonra\s+aapki\s+madad\s+karne\s+ke\s+liye\s+taiyar\s+hai)\b/gi, replacement: 'एडोनरा आपकी मदद करने के लिए तैयार है।' },
+  { pattern: /\b(luna\s+z\s+aapki\s+madad\s+karne\s+ke\s+liye\s+taiyar\s+hai|edonra\s+aapki\s+madad\s+karne\s+ke\s+liye\s+taiyar\s+hai)\b/gi, replacement: 'लूना ज़ेड आपकी मदद करने के लिए तैयार है।' },
   { pattern: /\b(chaliye\s+ise\s+aasan\s+tareeqe\s+se\s+samajhte\s+hain|chaliye\s+ise\s+aasan\s+tarike\s+se\s+samajhte\s+hain)\b/gi, replacement: 'चलिए इसे आसान तरीके से समझते हैं।' },
 ];
 
 // Common Hindi spelling / nukta variations normalization
 const DEVANAGARI_REPLACEMENTS: Array<{ pattern: RegExp; replacement: string }> = [
-  // EDONRA naming normalization
-  { pattern: /\bE[-.\s]?D[-.\s]?O[-.\s]?N[-.\s]?R[-.\s]?A\b/gi, replacement: 'एडोनरा' },
-  { pattern: /\bEDONRA\b/gi, replacement: 'एडोनरा' },
-  { pattern: /एदोन्ड्रा/g, replacement: 'एडोनरा' },
-  { pattern: /एडोंरा/g, replacement: 'एडोनरा' },
-  { pattern: /एडॉनरा/g, replacement: 'एडोनरा' },
+  // LUNA Z naming normalization
+  { pattern: /\bL[-.\s]?U[-.\s]?N[-.\s]?A[\s-]?Z\b/gi, replacement: 'लूना ज़ेड' },
+  { pattern: /\bLUNA\s*Z\b/gi, replacement: 'लूना ज़ेड' },
+  { pattern: /लूना\s*जी/g, replacement: 'लूना ज़ेड' },
 
   // Common Devanagari spelling enhancements for smooth acoustic phonetics
   { pattern: /\bनही\b/g, replacement: 'नहीं' },
@@ -421,11 +419,9 @@ export function normalizeTextForHindiSpeech(rawText: string): string {
       cleaned = cleaned.replace(pattern, replacement);
     }
 
-    // 6. Ensure EDONRA is strictly pronounced as "एडोनरा" in Hindi/Hinglish
+    // 6. Ensure LUNA Z is strictly pronounced naturally in Hindi/Hinglish
     cleaned = cleaned
-      .replace(/\bE[-.\s]?D[-.\s]?O[-.\s]?N[-.\s]?R[-.\s]?A\b/gi, 'एडोनरा')
-      .replace(/\bEDONRA\b/gi, 'एडोनरा')
-      .replace(/\bEdonra\b/g, 'एडोनरा');
+      .replace(/\bLUNA[-\s]?Z\b/gi, 'लूना ज़ेड');
 
     // 7. Ensure Devanagari danda '।' or periods have natural breathing spaces for intonation
     cleaned = cleaned
@@ -436,9 +432,7 @@ export function normalizeTextForHindiSpeech(rawText: string): string {
   } else {
     // English context
     cleaned = cleaned
-      .replace(/\bE[-.\s]?D[-.\s]?O[-.\s]?N[-.\s]?R[-.\s]?A\b/gi, 'Edonra')
-      .replace(/\bEDONRA\b/g, 'Edonra')
-      .replace(/एदोन्ड्रा/g, 'एडोनरा');
+      .replace(/\bLUNA[-\s]?Z\b/g, 'Luna Z');
   }
 
   // Clean whitespace

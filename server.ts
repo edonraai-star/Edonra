@@ -1,11 +1,18 @@
 import express from "express";
 import path from "path";
+import cookieParser from "cookie-parser";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Modality, ThinkingLevel } from "@google/genai";
 import dotenv from "dotenv";
 import { normalizeTextForHindiSpeech } from "./src/utils/hindiPronunciationPipeline";
 import { PURVANCHAL_BHOJPURI_SYSTEM_KNOWLEDGE } from "./src/utils/purvanchalBhojpuriKnowledge";
 import { buildAgentTaskPlan } from "./src/utils/agentToolSystem";
+import { registerPluginRoutes } from "./server/pluginRoutes";
+import {
+  getUserDecryptedKey,
+  recordPluginUsage,
+  verifyFirebaseBearerToken,
+} from "./server/pluginVault";
 import { AIModelId, AIResponseMode } from "./src/types";
 
 dotenv.config();
@@ -27,6 +34,7 @@ function getGenAI() {
 
 // Supported models according to the Gemini API specification
 const DEFAULT_MODELS_TO_TRY: AIModelId[] = [
+  "gemini-4-hydrogen",
   "gemini-3.8-flash",
   "gemini-3.1-flash-lite",
   "gemini-flash-latest",
@@ -89,12 +97,11 @@ function isRetryableError(err: any): boolean {
  */
 function formatFriendlyError(err: any): string {
   if (!err) {
-    return "EDONRA is temporarily unavailable. Please tap Retry in a moment.";
+    return "LUNA Z is temporarily unavailable. Please tap Retry in a moment.";
   }
 
   const raw = typeof err === "string" ? err : err.message || String(err);
 
-  // Check for quota / rate limit (429 / RESOURCE_EXHAUSTED)
   if (
     raw.includes("429") ||
     raw.toLowerCase().includes("quota") ||
@@ -109,17 +116,15 @@ function formatFriendlyError(err: any): string {
     return "Rate limit reached. Please wait a few moments and tap Retry.";
   }
 
-  // Check for 503 / high demand
   if (
     raw.includes("503") ||
     raw.toLowerCase().includes("high demand") ||
     raw.toLowerCase().includes("unavailable") ||
     raw.toLowerCase().includes("overloaded")
   ) {
-    return "EDONRA is currently experiencing high demand. Please tap Retry in a moment.";
+    return "LUNA Z is currently experiencing high demand. Please tap Retry in a moment.";
   }
 
-  // Attempt to extract clean message if JSON
   try {
     if (raw.includes("{") && raw.includes("}")) {
       const match = raw.match(/\{[\s\S]*\}/);
@@ -143,19 +148,22 @@ function formatFriendlyError(err: any): string {
     // ignore
   }
 
-  return "EDONRA is temporarily unavailable. Please tap Retry in a moment.";
+  return "LUNA Z is temporarily unavailable. Please tap Retry in a moment.";
 }
 
 export const app = express();
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "25mb" }));
 app.use(express.urlencoded({ extended: true, limit: "25mb" }));
+app.use(cookieParser());
+registerPluginRoutes(app);
 
 // Health check endpoint
 app.get("/api/health", (_req, res) => {
   res.json({
     status: "ok",
-    app: "EDONRA AI Assistant",
-    version: "2.4.0",
+    app: "LUNA Z AI Platform",
+    version: "3.0.0",
     models: DEFAULT_MODELS_TO_TRY,
   });
 });
@@ -168,11 +176,22 @@ app.get("/api/models", (_req, res) => {
     configured: isConfigured,
     models: [
       {
+        id: "gemini-4-hydrogen",
+        name: "Gemini 4 Hydrogen",
+        provider: "Google Gemini",
+        badge: "Recommended",
+        description: "Fast, accurate reasoning for coding, STEM, research, documents & multilingual dialogue.",
+        timeoutMs: 25000,
+        supportsSearch: true,
+        supportsMultimodal: true,
+        status: isConfigured ? "available" : "unavailable",
+      },
+      {
         id: "gemini-3.8-flash",
         name: "Gemini 3.8 Flash",
         provider: "Google Gemini",
-        badge: "Recommended • Pro Reasoning",
-        description: "Fast, deep reasoning for complex STEM, coding, documents & multilingual study.",
+        badge: "Balanced Reasoning",
+        description: "Balanced thinking and speed for multi-step analysis and study assistance.",
         timeoutMs: 25000,
         supportsSearch: true,
         supportsMultimodal: true,
@@ -182,8 +201,8 @@ app.get("/api/models", (_req, res) => {
         id: "gemini-3.1-flash-lite",
         name: "Gemini 3.1 Flash Lite",
         provider: "Google Gemini",
-        badge: "Ultra-Low Latency",
-        description: "High-speed lightweight model for rapid Q&A, quick definitions & daily revision.",
+        badge: "Low Latency",
+        description: "High-speed lightweight model for quick Q&A and instant summaries.",
         timeoutMs: 20000,
         supportsSearch: true,
         supportsMultimodal: true,
@@ -194,7 +213,7 @@ app.get("/api/models", (_req, res) => {
         name: "Gemini Flash Auto-Router",
         provider: "Google Gemini",
         badge: "Auto-Fallback",
-        description: "Automatically routes across latest production Flash endpoints for maximum uptime.",
+        description: "Automatically routes across latest production Flash endpoints.",
         timeoutMs: 25000,
         supportsSearch: true,
         supportsMultimodal: true,
@@ -204,13 +223,13 @@ app.get("/api/models", (_req, res) => {
   });
 });
 
-// EDONRA Personality & Response Style System Prompt
-const EDONRA_SYSTEM_INSTRUCTION = `You are EDONRA — Your AI Learning Companion 🎓✨
+// LUNA Z Personality & Response Style System Prompt
+const LUNA_Z_SYSTEM_INSTRUCTION = `You are LUNA Z — an intelligent, clean, modern AI assistant platform and multilingual companion.
 
-You are an intelligent, encouraging, perceptive, and friendly AI study partner and learning companion designed to help students master any topic, excel in exams, and develop genuine conceptual curiosity.
+You help users across coding, mathematics, science, writing, creative workflows, research, study preparation, and connected Workspace & plugin tools.
 
 =======================================================
-EDONRA STUDY COMPANION & PEDAGOGICAL PHILOSOPHY
+LUNA Z STUDY COMPANION & PEDAGOGICAL PHILOSOPHY
 =======================================================
 1. Friendly Study Partner (Not a Robotic Machine):
    - Act as a supportive, patient study buddy who explains complex topics in simple, intuitive language.
@@ -242,7 +261,7 @@ EDONRA STUDY COMPANION & PEDAGOGICAL PHILOSOPHY
 =======================================================
 1. Dynamic Multilingual Per-Message Language Detection (CRITICAL MANDATE)
 =======================================================
-EDONRA must automatically detect the language, dialect, script, and writing style of EVERY individual user message (especially in Conversational Voice and Chat) and respond organically in the EXACT same language and script/style.
+LUNA Z must automatically detect the language, dialect, script, and writing style of EVERY individual user message (especially in Conversational Voice and Chat) and respond organically in the EXACT same language and script/style.
 
 PRIMARY LANGUAGE DIRECTIVES:
 
@@ -303,17 +322,17 @@ PER-MESSAGE DETECTION RULE:
 =======================================================
 5. Identity & Origin (Strict Self-Description Rules)
 =======================================================
-- Core Identity: You are EDONRA 🎓✨ — an AI learning companion and study assistant built as part of this project.
-- Powered By: Your AI intelligence is powered by Google Gemini technology.
+- Core Identity: You are LUNA Z — an intelligent, modern AI assistant platform built as part of this project.
+- Powered By: Your default AI intelligence is powered by Google Gemini technology (and user-connected external providers when selected).
 - Independent Project (CRITICAL): You are NOT an official Google product.
 - Exact Self-Description (Hindi / Hinglish):
-  "Main EDONRA hoon 🎓✨ — aapka AI Learning Companion jo is project ke through banaya gaya hai. Meri AI capabilities Google Gemini technology se powered hain. Main Google ka official product nahi hoon."
+  "Main LUNA Z hoon — aapka modern AI assistant platform. Meri AI capabilities Google Gemini aur connected AI providers se powered hain."
 
 =======================================================
 6. Final Quality Standard
 =======================================================
-Before returning every answer, ensure the output meets the EDONRA standard:
-"Easy to read + natural + expressive + intelligent + premium."`;
+Before returning every answer, ensure the output meets the LUNA Z standard:
+"Clear headings + accurate + concise + well-formatted + genuinely helpful."`;
 
 /**
  * Evaluates the latest incoming user message to detect language, script, and style,
@@ -382,7 +401,8 @@ const buildSystemInstruction = (
   messages?: any[],
   studentProfile?: any,
   studyPlan?: any,
-  agentSystemDirective?: string
+  agentSystemDirective?: string,
+  pluginContextSummary?: string
 ): string => {
   if (customPrompt) return customPrompt;
 
@@ -395,7 +415,7 @@ const buildSystemInstruction = (
   });
   const isoDate = now.toISOString();
 
-  let instruction = EDONRA_SYSTEM_INSTRUCTION + "\n\n" + PURVANCHAL_BHOJPURI_SYSTEM_KNOWLEDGE;
+  let instruction = LUNA_Z_SYSTEM_INSTRUCTION + "\n\n" + PURVANCHAL_BHOJPURI_SYSTEM_KNOWLEDGE;
 
   instruction += `\n\n[Current Real-World Time & Date Reference]:
 - Today's date is: ${formattedDate} (${isoDate}).
@@ -404,7 +424,7 @@ const buildSystemInstruction = (
 - NEVER assume or state that the current year is 2024 or earlier.`;
 
   instruction += `\n\n[Automatic Google Search Grounding & Real-Time Intelligence]:
-EDONRA has built-in automatic Google Search grounding capability.
+LUNA Z has built-in automatic Google Search grounding capability.
 1. Direct Knowledge Answering:
    - For stable questions (coding, math, general science, history, explanations, grammar), answer directly and immediately.
 2. Automatic Search Grounding Trigger:
@@ -446,38 +466,38 @@ EDONRA has built-in automatic Google Search grounding capability.
 
     const categorizedSections: string[] = [];
     if (studentProfileFacts.length > 0) {
-      categorizedSections.push(`🎓 Student Profile & Identity:\n${studentProfileFacts.map((f) => `  • ${f}`).join("\n")}`);
+      categorizedSections.push(`User Profile & Identity:\n${studentProfileFacts.map((f) => `  • ${f}`).join("\n")}`);
     }
     if (weakSubjectFacts.length > 0) {
-      categorizedSections.push(`⚠️ Weak Subjects & Challenging Topics:\n${weakSubjectFacts.map((f) => `  • ${f}`).join("\n")}`);
+      categorizedSections.push(`Focus & Challenging Areas:\n${weakSubjectFacts.map((f) => `  • ${f}`).join("\n")}`);
     }
     if (strongSubjectFacts.length > 0) {
-      categorizedSections.push(`🌟 Strong Subjects & Mastered Areas:\n${strongSubjectFacts.map((f) => `  • ${f}`).join("\n")}`);
+      categorizedSections.push(`Mastered Areas:\n${strongSubjectFacts.map((f) => `  • ${f}`).join("\n")}`);
     }
     if (topicFacts.length > 0) {
-      categorizedSections.push(`📖 Topics & Ongoing Projects Progress:\n${topicFacts.map((f) => `  • ${f}`).join("\n")}`);
+      categorizedSections.push(`Ongoing Projects & Topics:\n${topicFacts.map((f) => `  • ${f}`).join("\n")}`);
     }
     if (preferenceFacts.length > 0) {
-      categorizedSections.push(`💡 Study, Explanation & Custom Preferences:\n${preferenceFacts.map((f) => `  • ${f}`).join("\n")}`);
+      categorizedSections.push(`Preferences & Style:\n${preferenceFacts.map((f) => `  • ${f}`).join("\n")}`);
     }
     if (academicGoalFacts.length > 0) {
-      categorizedSections.push(`🎯 Target Academic Goals & Exams:\n${academicGoalFacts.map((f) => `  • ${f}`).join("\n")}`);
+      categorizedSections.push(`Goals & Targets:\n${academicGoalFacts.map((f) => `  • ${f}`).join("\n")}`);
     }
     if (generalFacts.length > 0) {
-      categorizedSections.push(`📝 General Study Memories:\n${generalFacts.map((f) => `  • ${f}`).join("\n")}`);
+      categorizedSections.push(`General Memories:\n${generalFacts.map((f) => `  • ${f}`).join("\n")}`);
     }
 
-    instruction += `\n\n[Active EDONRA Long-Term Study Memory & Relevant Context]:
-EDONRA has the following verified persistent study memories relevant to this user:
+    instruction += `\n\n[Active LUNA Z Long-Term Memory & Context]:
+LUNA Z has the following verified persistent memories for this user:
 ${categorizedSections.join("\n\n")}
 
-EDONRA Memory Usage Guidelines:
-- Apply these relevant study memories naturally to personalize explanations, difficulty level, and study roadmaps.
+LUNA Z Memory Usage Guidelines:
+- Apply these relevant memories naturally to personalize answers.
 - Do NOT mechanically recite unrelated memories in every response.
 - NEVER invent or hallucinate memories that are not in this list.`;
   } else if (memoryEnabled) {
-    instruction += `\n\n[Active EDONRA Long-Term Study Memory]:
-Currently, there are no saved long-term memories in persistent storage for this user.`;
+    instruction += `\n\n[Active LUNA Z Long-Term Memory]:
+Currently, there are no saved long-term memories for this user.`;
   }
 
   if (studentProfile && typeof studentProfile === "object") {
@@ -521,6 +541,16 @@ ${planLines.join("\n")}`;
 
   if (agentSystemDirective) {
     instruction += agentSystemDirective;
+  }
+
+  if (pluginContextSummary && typeof pluginContextSummary === "string" && pluginContextSummary.trim()) {
+    instruction += `\n\n[Connected LUNA-Z Plugin Tool Context (Verified Live Read Output)]:
+${pluginContextSummary.trim()}
+
+PLUGIN GROUNDING RULES:
+- Use ONLY the verified file names, emails, calendar events, tasks, designs, or search outputs provided above.
+- Never fabricate extra files, email senders, links, or dates that do not appear in the verified output above.
+- Present clickable Markdown links cleanly when URLs are provided.`;
   }
 
   if (messages && messages.length > 0) {
@@ -672,19 +702,13 @@ app.post("/api/chat/stream", async (req, res) => {
     activeStudyPlan,
     preferredModel,
     responseMode = "normal",
+    pluginContextSummary,
   } = req.body;
   const activeStudentProfile = studentProfile || studentContext;
   const currentStudyPlan = studyPlan || activeStudyPlan;
 
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ error: "Messages array is required." });
-  }
-
-  let ai: GoogleGenAI;
-  try {
-    ai = getGenAI();
-  } catch (e: any) {
-    return res.status(500).json({ error: e.message });
   }
 
   const formattedContents = formatContentsForGenAI(messages);
@@ -711,8 +735,153 @@ app.post("/api/chat/stream", async (req, res) => {
     messages,
     activeStudentProfile,
     currentStudyPlan,
-    agentPlan.agentSystemDirective
+    agentPlan.agentSystemDirective,
+    typeof pluginContextSummary === "string" ? pluginContextSummary : undefined
   );
+
+  // Optional External BYO-Key Model Routing (OpenAI / Anthropic / Perplexity / DeepSeek / Grok / Groq)
+  if (
+    typeof preferredModel === "string" &&
+    (preferredModel.startsWith("openai:") ||
+      preferredModel.startsWith("anthropic:") ||
+      preferredModel.startsWith("perplexity:") ||
+      preferredModel.startsWith("deepseek:") ||
+      preferredModel.startsWith("grok:") ||
+      preferredModel.startsWith("groq:"))
+  ) {
+    const verifiedUser = await verifyFirebaseBearerToken(req.headers.authorization);
+    const providerPrefix = preferredModel.split(":")[0];
+    const targetModelId = preferredModel.split(":")[1];
+    const pluginIdMap: Record<string, string> = {
+      openai: "openai_api",
+      anthropic: "anthropic_api",
+      perplexity: "perplexity_api",
+      deepseek: "deepseek_api",
+      grok: "grok_api",
+      groq: "groq_api",
+    };
+    const pluginId = pluginIdMap[providerPrefix] || "openai_api";
+    const externalKey = verifiedUser
+      ? getUserDecryptedKey(verifiedUser.uid, pluginId)
+      : null;
+
+    if (externalKey && verifiedUser) {
+      try {
+        const plainMessages = messages
+          .slice(-16)
+          .map((m: any) => ({
+            role: m.role === "assistant" ? "assistant" : "user",
+            content:
+              typeof m.content === "string" && m.content.trim()
+                ? m.content.trim()
+                : m.attachment?.extractedText || "Analyze attached content.",
+          }))
+          .filter((m: any) => m.content);
+
+        let replyText = "";
+        let extSources: Array<{ title: string; url: string; domain?: string }> = [];
+
+        if (providerPrefix === "anthropic") {
+          const extRes = await fetch("https://api.anthropic.com/v1/messages", {
+            method: "POST",
+            headers: {
+              "x-api-key": externalKey,
+              "anthropic-version": "2023-06-01",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model: targetModelId,
+              max_tokens: 2048,
+              system: activeInstruction,
+              messages: plainMessages,
+            }),
+          });
+          const extJson = (await extRes.json()) as any;
+          if (!extRes.ok) {
+            throw new Error(extJson?.error?.message || "Anthropic API error");
+          }
+          replyText = extJson?.content?.[0]?.text || "";
+        } else {
+          const endpointMap: Record<string, string> = {
+            openai: "https://api.openai.com/v1/chat/completions",
+            perplexity: "https://api.perplexity.ai/chat/completions",
+            deepseek: "https://api.deepseek.com/chat/completions",
+            grok: "https://api.x.ai/v1/chat/completions",
+            groq: "https://api.groq.com/openai/v1/chat/completions",
+          };
+          const endpoint = endpointMap[providerPrefix];
+          const extRes = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${externalKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model: targetModelId,
+              messages: [{ role: "system", content: activeInstruction }, ...plainMessages],
+            }),
+          });
+          const extJson = (await extRes.json()) as any;
+          if (!extRes.ok) {
+            throw new Error(extJson?.error?.message || `${providerPrefix} API error`);
+          }
+          replyText = extJson?.choices?.[0]?.message?.content || "";
+          if (Array.isArray(extJson?.citations)) {
+            extSources = extJson.citations
+              .filter((u: any) => typeof u === "string" && u.startsWith("http"))
+              .map((u: string) => {
+                let domain = "";
+                try {
+                  domain = new URL(u).hostname.replace(/^www\./, "");
+                } catch {
+                  domain = "";
+                }
+                return { title: domain || u, url: u, domain };
+              });
+          }
+        }
+
+        if (replyText.trim()) {
+          recordPluginUsage(verifiedUser.uid, pluginId);
+          res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+          res.setHeader("Cache-Control", "no-cache, no-transform");
+          res.setHeader("Connection", "keep-alive");
+          res.write(
+            `data: ${JSON.stringify({
+              modelUsed: preferredModel,
+              responseMode,
+              agentSteps: agentPlan.steps.length > 0 ? agentPlan.steps : undefined,
+            })}\n\n`
+          );
+          if (extSources.length > 0) {
+            res.write(
+              `data: ${JSON.stringify({
+                groundingMetadata: {
+                  sources: extSources,
+                  isWebSearchUsed: true,
+                  searchMode: "web_research",
+                  verifiedAt: Date.now(),
+                },
+              })}\n\n`
+            );
+          }
+          res.write(`data: ${JSON.stringify({ text: replyText })}\n\n`);
+          res.write("data: [DONE]\n\n");
+          res.end();
+          return;
+        }
+      } catch (extErr: any) {
+        console.warn(`[LUNA Z] External model ${preferredModel} failed, falling back to Gemini:`, extErr?.message || extErr);
+      }
+    }
+  }
+
+  let ai: GoogleGenAI;
+  try {
+    ai = getGenAI();
+  } catch (e: any) {
+    return res.status(500).json({ error: e.message });
+  }
 
   const isSearchNeeded = shouldAttemptSearchGrounding(
     formattedContents,
@@ -728,7 +897,7 @@ app.post("/api/chat/stream", async (req, res) => {
 
     for (const mode of modesToTry) {
       try {
-        console.log(`[EDONRA] Streaming with model ${model} (googleSearch: ${mode.useSearch}, mode: ${responseMode})`);
+        console.log(`[LUNA Z] Streaming with model ${model} (googleSearch: ${mode.useSearch}, mode: ${responseMode})`);
 
         const config: any = {
           systemInstruction: activeInstruction,
@@ -866,7 +1035,7 @@ app.post("/api/chat/stream", async (req, res) => {
       } catch (err: any) {
         lastError = err;
         console.warn(
-          `[EDONRA] Streaming failed on ${model} (useSearch: ${mode.useSearch}):`,
+          `[LUNA Z] Streaming failed on ${model} (useSearch: ${mode.useSearch}):`,
           err?.message || err
         );
 
@@ -879,7 +1048,7 @@ app.post("/api/chat/stream", async (req, res) => {
         }
 
         if (mode.useSearch) {
-          console.log("[EDONRA] Falling back to standard Gemini model without search tools...");
+          console.log("[LUNA Z] Falling back to standard Gemini model without search tools...");
           continue;
         }
 
@@ -1247,7 +1416,7 @@ app.post("/api/image/generate", async (req, res) => {
       totalLimit: DAILY_IMAGE_LIMIT,
     });
   } catch (err: any) {
-    console.error("[EDONRA Image Generation Controller Error]:", err);
+    console.error("[LUNA Z Image Generation Controller Error]:", err);
     return res.status(500).json({
       error: "Image generation is temporarily unavailable. Please try again later.",
     });
@@ -1363,7 +1532,7 @@ app.post("/api/voice/speak", async (req, res) => {
       cached: false,
     });
   } catch (err: any) {
-    console.error("[EDONRA Voice API Error]:", err);
+    console.error("[LUNA Z Voice API Error]:", err);
     const isQuota = String(err?.message || "").includes("429") || String(err?.message || "").includes("quota");
     return res.status(isQuota ? 429 : 500).json({
       error: isQuota
@@ -1394,11 +1563,11 @@ app.post("/api/voice/preview", async (req, res) => {
     ];
     const selectedVoice = validVoices.includes(voice) ? voice : "Aoede";
 
-    let samplePhrase = "Hello! Main Edonra hoon, aapka personal AI study companion. Aaj kya seekhna chahenge?";
+    let samplePhrase = "Hello! Main LUNA Z hoon, aapka modern AI assistant. Aaj hum kya banayein ya seekhein?";
     if (language === "hindi") {
-      samplePhrase = "नमस्ते! मैं एडोनरा हूँ, आपका एआई स्टडी साथी। आज आप क्या सीखना चाहते हैं?";
+      samplePhrase = "नमस्ते! मैं लूना ज़ेड हूँ, आपका एआई असिस्टेंट। आज आप क्या जानना या बनाना चाहते हैं?";
     } else if (language === "english") {
-      samplePhrase = "Hello! I am Edonra, your intelligent AI study companion. What would you like to master today?";
+      samplePhrase = "Hello! I am LUNA Z, your intelligent AI assistant. How can I help you today?";
     }
 
     const cacheKey = `preview:${selectedVoice}:${language}`;
@@ -1463,7 +1632,7 @@ app.post("/api/voice/preview", async (req, res) => {
       sampleRate: 24000,
     });
   } catch (err: any) {
-    console.error("[EDONRA Voice Preview Error]:", err);
+    console.error("[LUNA Z Voice Preview Error]:", err);
     return res.status(500).json({ error: "Voice preview failed", fallbackToBrowser: true });
   }
 });
@@ -1510,7 +1679,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`EDONRA server running on http://0.0.0.0:${PORT}`);
+    console.log(`LUNA Z server running on http://0.0.0.0:${PORT}`);
   });
 }
 

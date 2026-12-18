@@ -17,10 +17,10 @@ export const EdonraVoiceMicIcon: React.FC<EdonraVoiceMicIconProps> = ({
   return (
     <div
       className={`relative flex items-center justify-center ${dimensionClass} ${className}`}
-      aria-label={`EDONRA Voice AI (${state})`}
+      aria-label={`LUNA Z Voice AI (${state})`}
     >
       {state === 'idle' && (
-        /* Subtle, elegant EDONRA Voice Core with resting aura */
+        /* LUNA Z Voice Core with resting aura */
         <div className="relative flex items-center justify-center w-full h-full">
           {/* Subtle outer gradient halo */}
           <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-indigo-500/20 via-rose-500/15 to-amber-500/20 opacity-70 group-hover:opacity-100 transition-opacity" />
@@ -47,15 +47,15 @@ export const EdonraVoiceMicIcon: React.FC<EdonraVoiceMicIconProps> = ({
               cx="12"
               cy="12"
               r="6.5"
-              stroke="url(#edonra-idle-gradient)"
+              stroke="url(#lunaz-idle-gradient)"
               strokeWidth="1.8"
             />
             {/* Central energy core */}
-            <circle cx="12" cy="12" r="3" fill="url(#edonra-core-gradient)" />
+            <circle cx="12" cy="12" r="3" fill="url(#lunaz-core-gradient)" />
 
             <defs>
               <linearGradient
-                id="edonra-idle-gradient"
+                id="lunaz-idle-gradient"
                 x1="4"
                 y1="4"
                 x2="20"
@@ -67,7 +67,7 @@ export const EdonraVoiceMicIcon: React.FC<EdonraVoiceMicIconProps> = ({
                 <stop offset="1" stopColor="#EC4899" />
               </linearGradient>
               <linearGradient
-                id="edonra-core-gradient"
+                id="lunaz-core-gradient"
                 x1="9"
                 y1="9"
                 x2="15"
@@ -143,12 +143,12 @@ export const EdonraVoiceMicIcon: React.FC<EdonraVoiceMicIconProps> = ({
             />
             <path
               d="M12 4C16.4183 4 20 7.58172 20 12"
-              stroke="url(#edonra-spin-grad)"
+              stroke="url(#lunaz-spin-grad)"
               strokeWidth="2.5"
               strokeLinecap="round"
             />
             <defs>
-              <linearGradient id="edonra-spin-grad" x1="12" y1="4" x2="20" y2="12">
+              <linearGradient id="lunaz-spin-grad" x1="12" y1="4" x2="20" y2="12">
                 <stop stopColor="#6366F1" />
                 <stop offset="1" stopColor="#EC4899" />
               </linearGradient>

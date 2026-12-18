@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { AidoLogo } from "./AidoLogo";
+import { LunaZLogo } from "./AidoLogo";
 import {
   X,
   User,
@@ -28,6 +28,9 @@ import {
   ListOrdered,
   Pencil,
   Cpu,
+  Sun,
+  Moon,
+  Smartphone,
 } from "lucide-react";
 import { MemoryItem, AuthUser, MemoryCategory, AIModelId, AIResponseMode } from "../types";
 import {
@@ -52,6 +55,7 @@ import {
   ChatSettings,
   GeminiVoiceName,
   AVAILABLE_AI_MODELS,
+  AppThemeMode,
 } from "../utils/userSettingsService";
 import {
   geminiVoiceEngine,
@@ -64,6 +68,11 @@ interface SettingsModalProps {
   onClose: () => void;
   user?: AuthUser | null;
   onOpenAccount?: () => void;
+  embedded?: boolean;
+  theme?: AppThemeMode;
+  onToggleTheme?: () => void;
+  onInstallApp?: () => void;
+  isInstallable?: boolean;
 }
 
 type SettingsSection =
@@ -75,18 +84,27 @@ type SettingsSection =
   | "about";
 
 export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
-  ({ isOpen, onClose, user }) => {
+  ({
+    isOpen,
+    onClose,
+    user,
+    embedded = false,
+    theme = "dark",
+    onToggleTheme,
+    onInstallApp,
+    isInstallable = false,
+  }) => {
     const [currentSection, setCurrentSection] =
       useState<SettingsSection>("overview");
 
     // UI state for customizability
-    const [userName, setUserName] = useState(user?.name || "EDONRA Student");
+    const [userName, setUserName] = useState(user?.name || "LUNA Z User");
     const [userEmail, setUserEmail] = useState(user?.email || "");
-    const [userOccupation, setUserOccupation] = useState("Student");
+    const [userOccupation, setUserOccupation] = useState("Creator / Learner");
 
     useEffect(() => {
       if (user) {
-        setUserName(user.name || "EDONRA Student");
+        setUserName(user.name || "LUNA Z User");
         setUserEmail(user.email || "");
       }
     }, [user]);
@@ -169,7 +187,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
       setMemoryEnabledStatus(enabled, user?.id);
       setMemoryActionFeedback({
         type: "success",
-        message: enabled ? "Memory turned ON: EDONRA will remember study facts" : "Memory turned OFF",
+        message: enabled ? "Memory turned ON: LUNA Z will remember key context" : "Memory turned OFF",
       });
       setTimeout(() => setMemoryActionFeedback(null), 3000);
     };
@@ -181,7 +199,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
       const res = addMemory(newFactText, newFactCategory, user?.id);
       if (res.success) {
         setNewFactText("");
-        setMemoryActionFeedback({ type: "success", message: "Memory saved to EDONRA!" });
+        setMemoryActionFeedback({ type: "success", message: "Memory saved to LUNA Z!" });
         setMemories(getSavedMemories(user?.id));
         setTimeout(() => setMemoryActionFeedback(null), 3000);
       } else {
@@ -329,77 +347,128 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
       onClose();
     };
 
-    return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden">
-        {/* Backdrop */}
-        <div
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity duration-200"
-          onClick={handleClose}
-          aria-hidden="true"
-        />
-
-        {/* Modal Dialog */}
-        <div
-          id="edonra-settings-modal"
-          className="relative z-10 flex h-full w-full flex-col bg-slate-50 shadow-2xl sm:h-[90vh] sm:max-h-[740px] sm:max-w-2xl sm:rounded-3xl sm:border sm:border-slate-200 animate-fadeIn overflow-hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="settings-modal-title"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-slate-200/80 bg-white px-4 py-3.5 sm:px-6 select-none shrink-0">
-            <div className="flex items-center gap-2.5">
-              {currentSection !== "overview" ? (
-                <button
-                  type="button"
-                  id="btn-settings-back"
-                  onClick={() => {
-                    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-                      window.speechSynthesis.cancel();
-                    }
-                    setIsPlayingTestVoice(false);
-                    setCurrentSection("overview");
-                  }}
-                  className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition active:scale-95 touch-manipulation cursor-pointer"
-                >
-                  <span>&larr; Settings</span>
-                </button>
-              ) : (
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                    <Sliders className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h2
-                      id="settings-modal-title"
-                      className="text-base font-bold text-slate-900 leading-tight"
-                    >
-                      Settings
-                    </h2>
-                    <p className="text-[11px] text-slate-500">
-                      Personalize your EDONRA study companion
-                    </p>
-                  </div>
+    const innerContent = (
+      <div
+        id="lunaz-settings-modal"
+        className={
+          embedded
+            ? "mx-auto flex w-full max-w-3xl flex-col rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden"
+            : "relative z-10 flex h-full w-full flex-col bg-slate-50 dark:bg-slate-900 shadow-2xl sm:h-[90vh] sm:max-h-[740px] sm:max-w-2xl sm:rounded-3xl sm:border sm:border-slate-200 dark:sm:border-slate-800 animate-fadeIn overflow-hidden"
+        }
+        role={embedded ? undefined : "dialog"}
+        aria-modal={embedded ? undefined : "true"}
+        aria-labelledby="settings-modal-title"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3.5 sm:px-6 select-none shrink-0">
+          <div className="flex items-center gap-2.5">
+            {currentSection !== "overview" ? (
+              <button
+                type="button"
+                id="btn-settings-back"
+                onClick={() => {
+                  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                    window.speechSynthesis.cancel();
+                  }
+                  setIsPlayingTestVoice(false);
+                  setCurrentSection("overview");
+                }}
+                className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800 transition active:scale-95 touch-manipulation cursor-pointer"
+              >
+                <span>&larr; Settings</span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400">
+                  <Sliders className="h-4 w-4" />
                 </div>
-              )}
-            </div>
+                <div>
+                  <h2
+                    id="settings-modal-title"
+                    className="text-base font-bold text-slate-900 dark:text-white leading-tight"
+                  >
+                    Settings
+                  </h2>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Models, voice, memory, appearance, and account controls
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
 
+          {!embedded && (
             <button
               type="button"
               id="btn-close-settings"
               onClick={handleClose}
-              className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition touch-manipulation active:scale-95 cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition touch-manipulation active:scale-95 cursor-pointer"
               aria-label="Close Settings"
             >
               <X className="h-4 w-4" />
             </button>
-          </div>
+          )}
+        </div>
 
-          {/* Main Scrollable Content */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 overscroll-contain">
-            {/* OVERVIEW / MENU LIST (ONE CARD PER FEATURE) */}
-            {currentSection === "overview" && (
-              <div className="space-y-3">
+        {/* Main Scrollable Content */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 overscroll-contain bg-slate-50/70 dark:bg-slate-950/50">
+          {/* OVERVIEW / MENU LIST (ONE CARD PER FEATURE) */}
+          {currentSection === "overview" && (
+            <div className="space-y-3">
+              {/* Theme & App Quick Controls */}
+              {(onToggleTheme || (onInstallApp && isInstallable)) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {onToggleTheme && (
+                    <button
+                      type="button"
+                      onClick={onToggleTheme}
+                      className="flex items-center justify-between rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs transition hover:border-sky-300 dark:hover:border-sky-700 cursor-pointer text-left"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400">
+                          {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-slate-900 dark:text-white">
+                            Appearance
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {theme === "dark" ? "Dark Mode Active" : "Light Mode Active"}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                        Switch
+                      </span>
+                    </button>
+                  )}
+
+                  {onInstallApp && isInstallable && (
+                    <button
+                      type="button"
+                      onClick={onInstallApp}
+                      className="flex items-center justify-between rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs transition hover:border-sky-300 dark:hover:border-sky-700 cursor-pointer text-left"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+                          <Smartphone className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-slate-900 dark:text-white">
+                            Install LUNA Z App
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Android & Desktop PWA
+                          </div>
+                        </div>
+                      </div>
+                      <span className="rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+                        Install
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )}
                 {/* 1. Profile Card */}
                 <div
                   id="settings-card-profile"
@@ -525,27 +594,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                   <ChevronRight className="h-5 w-5 text-slate-400" />
                 </div>
 
-                {/* 5. About EDONRA Card */}
+                {/* 5. About LUNA Z Card */}
                 <div
                   id="settings-card-about"
                   onClick={() => setCurrentSection("about")}
-                  className="flex items-center justify-between rounded-2xl border border-amber-200/80 bg-white p-4 shadow-xs transition hover:border-amber-300 hover:bg-amber-50/30 cursor-pointer touch-manipulation active:scale-99"
+                  className="flex items-center justify-between rounded-2xl border border-amber-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs transition hover:border-amber-300 cursor-pointer touch-manipulation active:scale-99"
                 >
                   <div className="flex items-center gap-3.5">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 shadow-xs">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 shadow-xs">
                       <Info className="h-5 w-5" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-slate-900">
-                          About EDONRA
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                          About LUNA Z
                         </h3>
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                          v2.4
+                        <span className="rounded-full bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                          v3.0
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        AI Study Companion powered by Google Gemini
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Multilingual AI Assistant &amp; Integrations Platform
                       </p>
                     </div>
                   </div>
@@ -645,7 +714,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
               </div>
             )}
 
-            {/* SECTION 2: EDONRA MEMORY (COMPLETE SINGLE VIEW) */}
+            {/* SECTION 2: LUNA Z MEMORY (COMPLETE SINGLE VIEW) */}
             {currentSection === "memory" && (
               <div className="space-y-4 animate-fadeIn">
                 {/* Section Header */}
@@ -656,8 +725,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-base font-bold text-slate-900">
-                          EDONRA Memory
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                          LUNA Z Memory
                         </h3>
                         <span className="rounded-md bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-700">
                           Active ({memories.length})
@@ -699,7 +768,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                         <span className={`inline-block h-2 w-2 rounded-full ${memoryEnabled ? "bg-emerald-500" : "bg-slate-300"}`} />
                       </div>
                       <div className="text-[11px] text-slate-600 mt-0.5">
-                        EDONRA remembers useful study information to personalize explanations.
+                        LUNA Z remembers useful study and workflow preferences to personalize responses.
                       </div>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -722,7 +791,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                       <span>Add Study Memory Fact</span>
                     </h4>
                     <span className="text-[11px] text-slate-400">
-                      Or tell EDONRA &quot;Physics mujhe tough lagti hai&quot; in chat
+                      Or tell LUNA Z &quot;Physics mujhe tough lagti hai&quot; in chat
                     </span>
                   </div>
 
@@ -865,7 +934,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                         No saved study memories yet
                       </p>
                       <p className="text-[11px] text-slate-400 max-w-xs mt-1">
-                        Tell EDONRA &quot;Physics mujhe tough lagti hai&quot; or add facts above so EDONRA can personalize your study roadmap.
+                        Tell LUNA Z &quot;Physics mujhe tough lagti hai&quot; or add facts above so LUNA Z can personalize your roadmap.
                       </p>
                     </div>
                   ) : filteredMemories.length === 0 ? (
@@ -997,7 +1066,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                       <span className="font-semibold text-slate-800">
                         Privacy & Safety Guarantee:
                       </span>{" "}
-                      EDONRA never stores passwords, credentials, private tokens, or payment details. All saved memories are strictly isolated to your account, fully inspectable, and can be edited or deleted anytime.
+                      LUNA Z never stores passwords, credentials, private tokens, or payment details. All saved memories are strictly isolated to your account, fully inspectable, and can be edited or deleted anytime.
                     </div>
                   </div>
                 </div>
@@ -1034,7 +1103,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                   <div>
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-bold text-slate-800">
-                        Choose EDONRA&apos;s Voice Character (12 Voices)
+                        Choose LUNA Z&apos;s Voice Character (12 Voices)
                       </h4>
                       <span className="text-[11px] font-medium text-indigo-600">
                         Active: {voiceSettings.geminiVoice || "Aoede"}
@@ -1154,7 +1223,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                         </span>
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5">
-                        Automatically resumes listening when EDONRA finishes speaking so you can have an uninterrupted dialogue
+                        Automatically resumes listening when LUNA Z finishes speaking so you can have an uninterrupted dialogue
                       </div>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -1177,7 +1246,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                         Auto-Read AI Answers
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5">
-                        Automatically speak out study explanations when EDONRA completes a response in text chat
+                        Automatically speak out answers when LUNA Z completes a response in text chat
                       </div>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -1229,7 +1298,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                       Voice Language Mode
                     </label>
                     <p className="text-[11px] text-slate-500 mb-2">
-                      Choose conversation language or let EDONRA adapt to whatever language you speak
+                      Choose conversation language or let LUNA Z adapt to whatever language you speak
                     </p>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {[
@@ -1364,7 +1433,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                   </p>
                   <div className="grid grid-cols-1 gap-2">
                     {AVAILABLE_AI_MODELS.map((model) => {
-                      const isSelected = (chatSettings.preferredModel || "gemini-3.8-flash") === model.id;
+                      const isSelected = (chatSettings.preferredModel || "gemini-4-hydrogen") === model.id;
                       return (
                         <button
                           key={model.id}
@@ -1377,13 +1446,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                           }`}
                         >
                           <div className="min-w-0 pr-2">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-xs font-bold">{model.name}</span>
                               <span className="rounded-md bg-white/90 border border-slate-200 px-1.5 py-0.2 text-[10px] font-semibold text-indigo-700">
                                 {model.badge}
                               </span>
                             </div>
                             <p className="text-[11px] text-slate-500 mt-0.5">{model.description}</p>
+                            {model.requiresPluginId && (
+                              <p className="text-[10px] text-sky-700 font-medium mt-0.5">
+                                Requires key saved in LUNA Z Plugins (auto-falls back to Gemini if missing).
+                              </p>
+                            )}
                           </div>
                           {isSelected && (
                             <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
@@ -1402,7 +1476,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                     Explanation Style & Depth
                   </label>
                   <p className="text-[11px] text-slate-500">
-                    Select how EDONRA structures responses for your study doubts
+                    Select how LUNA Z structures responses for your prompts
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {[
@@ -1609,62 +1683,59 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
                     <Info className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">
-                      About EDONRA
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      About LUNA Z
                     </h3>
-                    <p className="text-xs text-slate-500">
-                      AI Study Companion
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      AI Assistant &amp; Tools Platform
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs space-y-4">
+                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
                   <div className="flex items-center gap-3.5">
-                    <AidoLogo size="md" />
+                    <LunaZLogo size="md" />
                     <div>
-                      <h4 className="text-base font-bold text-slate-900 uppercase font-sans tracking-wide">
-                        EDONRA v2.4.0
+                      <h4 className="text-base font-bold text-slate-900 dark:text-white uppercase font-sans tracking-wide">
+                        LUNA Z v3.0
                       </h4>
-                      <p className="text-xs font-semibold text-indigo-600">
-                        AI Study Companion
+                      <p className="text-xs font-semibold text-sky-600 dark:text-sky-400">
+                        AI Assistant Platform
                       </p>
                     </div>
                   </div>
 
-                  <div className="space-y-2.5 text-xs text-slate-600 leading-relaxed">
+                  <div className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     <p>
-                      EDONRA is your personal AI study companion, built to make learning simpler, smarter, and more effective. It explains difficult concepts simply, helps you plan your studies, track your goals, solve doubts, and stay organized.
+                      LUNA Z is an intelligent, multilingual AI assistant platform featuring real-time streaming chat, Hindi, English &amp; Bhojpuri voice interaction, document &amp; spreadsheet intelligence, 15 specialized AI tools, and an authenticated Plugins &amp; Integrations center.
                     </p>
                     <p>
-                      With EDONRA Memory, your important study preferences and progress can be remembered to make your experience more personalized.
-                    </p>
-                    <p className="font-semibold text-slate-800 pt-1">
-                      Study smarter. Understand better. Grow with EDONRA.
+                      With LUNA Z Memory, preferences and study context stay synchronized securely with your account across devices.
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 space-y-3">
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div>
                         <span className="text-[11px] font-semibold text-slate-400 block">
                           Version
                         </span>
-                        <span className="font-bold text-slate-800">2.4.0</span>
+                        <span className="font-bold text-slate-800 dark:text-slate-100">3.0.0</span>
                       </div>
                       <div>
                         <span className="text-[11px] font-semibold text-slate-400 block">
-                          Type
+                          Platform
                         </span>
-                        <span className="font-bold text-slate-800">AI Study Companion</span>
+                        <span className="font-bold text-slate-800 dark:text-slate-100">LUNA Z AI Suite</span>
                       </div>
                     </div>
 
                     <div>
                       <span className="text-[11px] font-semibold text-slate-400 block mb-1">
-                        Features
+                        Capabilities
                       </span>
-                      <p className="text-xs font-medium text-slate-700 leading-relaxed">
-                        AI Chat • Study Planner • My Goals • Memory • Web Search • Voice • Image Support • Document Support
+                      <p className="text-xs font-medium text-slate-700 dark:text-slate-300 leading-relaxed">
+                        AI Chat • 15 AI Tools • Verified Plugins • Live Web Research • Voice AI • Image Studio • PDF &amp; CSV Analysis
                       </p>
                     </div>
                   </div>
@@ -1673,6 +1744,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(
             )}
           </div>
         </div>
+      );
+
+    if (embedded) {
+      return (
+        <div className="flex-1 overflow-y-auto px-3 py-5 sm:px-6 pb-20 md:pb-8 bg-slate-50 dark:bg-slate-950">
+          {innerContent}
+        </div>
+      );
+    }
+
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden">
+        <div
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity duration-200"
+          onClick={handleClose}
+          aria-hidden="true"
+        />
+        {innerContent}
       </div>
     );
   }

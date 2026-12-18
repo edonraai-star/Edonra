@@ -146,7 +146,7 @@ export const GoalsModal: React.FC<GoalsModalProps> = React.memo(
 
         {/* Dialog Content */}
         <div
-          id="edonra-goals-modal"
+          id="lunaz-goals-modal"
           role="dialog"
           aria-modal="true"
           aria-labelledby="goals-modal-title"
@@ -424,7 +424,7 @@ export const GoalsModal: React.FC<GoalsModalProps> = React.memo(
                         </div>
                       </div>
 
-                      {/* Chat with EDONRA for this Goal button */}
+                      {/* Chat with LUNA Z for this Goal button */}
                       {onOpenChatWithPrompt && (
                         <div className="mt-3 pt-2.5 border-t border-slate-100/80 flex items-center justify-end">
                           <button
@@ -437,7 +437,7 @@ export const GoalsModal: React.FC<GoalsModalProps> = React.memo(
                             }}
                             className="text-[10px] font-semibold text-amber-700 hover:text-amber-900 transition flex items-center gap-1"
                           >
-                            <span>Ask EDONRA how to achieve this</span>
+                            <span>Ask LUNA Z how to achieve this</span>
                             <span aria-hidden="true">→</span>
                           </button>
                         </div>

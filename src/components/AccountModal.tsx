@@ -64,23 +64,23 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(
 
         {/* Dialog card */}
         <div
-          id="edonra-account-modal"
-          className="relative z-10 w-full max-w-sm rounded-3xl bg-white p-5 sm:p-6 shadow-2xl border border-slate-200/90 animate-fadeIn"
+          id="lunaz-account-modal"
+          className="relative z-10 w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl border border-slate-200/90 dark:border-slate-800 animate-fadeIn"
           role="dialog"
           aria-modal="true"
           aria-labelledby="account-modal-title"
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3.5">
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400">
                 <UserIcon className="h-4 w-4" />
               </div>
               <h3
                 id="account-modal-title"
-                className="text-base font-bold text-slate-900"
+                className="text-base font-bold text-slate-900 dark:text-white"
               >
-                {user ? "Account Profile" : "Sign In to EDONRA"}
+                {user ? "Account Profile" : "Sign In to LUNA Z"}
               </h3>
             </div>
             <button
@@ -121,8 +121,8 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(
                   )}
 
                   <div className="min-w-0 flex-1">
-                    <h4 className="truncate text-sm font-bold text-slate-900">
-                      {user.name || "EDONRA User"}
+                    <h4 className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                      {user.name || "LUNA Z User"}
                     </h4>
                     <p className="truncate text-xs text-slate-500 flex items-center gap-1 mt-0.5">
                       <Mail className="h-3 w-3 shrink-0 text-slate-400" />
@@ -159,22 +159,22 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(
                   className="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-200/80 bg-rose-50/50 py-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-100/80 hover:text-rose-700 active:scale-98 touch-manipulation cursor-pointer"
                 >
                   <LogOut className="h-4 w-4" />
-                  <span>Log Out of EDONRA</span>
+                  <span>Log Out of LUNA Z</span>
                 </button>
               </div>
             ) : (
               /* Signed Out State */
               <div className="space-y-4 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-indigo-50 text-indigo-600">
-                  <Sparkles className="h-7 w-7 animate-pulse" />
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400">
+                  <Sparkles className="h-7 w-7" />
                 </div>
 
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">
-                    Welcome to EDONRA
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Welcome to LUNA Z
                   </h4>
-                  <p className="mt-1 text-xs text-slate-500 max-w-[260px] mx-auto leading-relaxed">
-                    Sign in with Google to personalize your AI learning companion, preserve preferences, and access seamless conversation.
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-[260px] mx-auto leading-relaxed">
+                    Sign in with Google to sync your chat history, preferences, and connected plugins securely across devices.
                   </p>
                 </div>
 

@@ -1,7 +1,7 @@
-// EDONRA Progressive Web App Service Worker (v3)
-const CACHE_VERSION = 'v3';
-const STATIC_CACHE_NAME = `edonra-static-${CACHE_VERSION}`;
-const RUNTIME_CACHE_NAME = `edonra-runtime-${CACHE_VERSION}`;
+// LUNA Z Progressive Web App Service Worker (v4)
+const CACHE_VERSION = 'v4';
+const STATIC_CACHE_NAME = `lunaz-static-${CACHE_VERSION}`;
+const RUNTIME_CACHE_NAME = `lunaz-runtime-${CACHE_VERSION}`;
 
 // Core application shell assets to pre-cache on install
 const PRECACHE_ASSETS = [
@@ -17,16 +17,14 @@ const PRECACHE_ASSETS = [
   '/icons/icon.svg',
 ];
 
-// Install Event: Pre-cache static shell assets safely
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(STATIC_CACHE_NAME).then(async (cache) => {
-      // Pre-cache core assets individually with error resilience
       await Promise.allSettled(
         PRECACHE_ASSETS.map((url) =>
           cache.add(url).catch((err) => {
-            console.warn('[EDONRA SW] Pre-cache skipped for:', url, err);
+            console.warn('[LUNA Z SW] Pre-cache skipped for:', url, err);
           })
         )
       );
@@ -34,44 +32,37 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activate Event: Clean up outdated caches and take control immediately
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((cacheNames) => {
-        return Promise.all(
+      .then((cacheNames) =>
+        Promise.all(
           cacheNames.map((cacheName) => {
-            if (
-              cacheName !== STATIC_CACHE_NAME &&
-              cacheName !== RUNTIME_CACHE_NAME
-            ) {
-              console.log('[EDONRA SW] Removing outdated cache:', cacheName);
+            if (cacheName !== STATIC_CACHE_NAME && cacheName !== RUNTIME_CACHE_NAME) {
               return caches.delete(cacheName);
             }
           })
-        );
-      })
+        )
+      )
       .then(() => self.clients.claim())
   );
 });
 
-// Listen for messages from client (e.g. skip waiting request)
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
 });
 
-// Fetch Event: Cache strategies tailored for SPA reliability during network interruptions
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // 1. Completely bypass caching for AI APIs, SSE streams, Google Auth & Firebase
   if (
     request.method !== 'GET' ||
     url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/auth/') ||
     url.pathname.startsWith('/__aistudio') ||
     url.hostname.includes('googleapis.com') ||
     url.hostname.includes('firebaseio.com') ||
@@ -80,10 +71,9 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('identitytoolkit') ||
     url.hostname.includes('firestore')
   ) {
-    return; // Direct network pass-through
+    return;
   }
 
-  // 2. Navigation requests (HTML page visits): Network-first with cached shell fallback
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -97,19 +87,13 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(async () => {
-          // Serve pre-cached index.html on network failure or brief offline interruption
           const staticCache = await caches.open(STATIC_CACHE_NAME);
           const cachedIndex =
-            (await staticCache.match('/index.html')) ||
-            (await staticCache.match('/'));
+            (await staticCache.match('/index.html')) || (await staticCache.match('/'));
+          if (cachedIndex) return cachedIndex;
 
-          if (cachedIndex) {
-            return cachedIndex;
-          }
-
-          // Fallback offline message if cache is somehow missing
           return new Response(
-            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>EDONRA</title></head><body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 24px;color:#334155;"><h2>EDONRA</h2><p>Connection interrupted. Please reconnect to continue chatting.</p></body></html>',
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>LUNA Z</title></head><body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 24px;color:#0f172a;"><h2>LUNA Z</h2><p>Connection interrupted. Please reconnect to continue.</p></body></html>',
             { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
           );
         })
@@ -117,7 +101,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Static assets & scripts (JS, CSS, fonts, images, icons): Stale-While-Revalidate
   const isStaticAsset =
     url.origin === self.location.origin &&
     (url.pathname.startsWith('/assets/') ||
@@ -133,7 +116,6 @@ self.addEventListener('fetch', (event) => {
   if (isStaticAsset) {
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
-        // Fetch fresh version in background and update runtime cache
         const networkFetch = fetch(request)
           .then((networkResponse) => {
             if (
@@ -148,20 +130,13 @@ self.addEventListener('fetch', (event) => {
             }
             return networkResponse;
           })
-          .catch(() => {
-            // Network failure: cached response will serve as fallback
-            return cachedResponse;
-          });
+          .catch(() => cachedResponse);
 
-        // Return cached response immediately if available; otherwise wait for network
         return cachedResponse || networkFetch;
       })
     );
     return;
   }
 
-  // 4. Default fallback: Network with cache fallback
-  event.respondWith(
-    fetch(request).catch(() => caches.match(request))
-  );
+  event.respondWith(fetch(request).catch(() => caches.match(request)));
 });

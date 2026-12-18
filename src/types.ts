@@ -15,22 +15,37 @@ export interface GroundingMetadata {
 }
 
 export type AIModelId =
+  | 'gemini-4-hydrogen'
   | 'gemini-3.8-flash'
   | 'gemini-3.1-flash-lite'
-  | 'gemini-flash-latest';
+  | 'gemini-flash-latest'
+  | 'openai:gpt-4o-mini'
+  | 'anthropic:claude-3-5-sonnet-latest'
+  | 'perplexity:sonar'
+  | 'deepseek:deepseek-chat'
+  | 'grok:grok-2-latest'
+  | 'groq:llama-3.3-70b-versatile';
 
 export type AIResponseMode = 'normal' | 'web_research' | 'agent_task';
 
 export interface AIModelConfig {
   id: AIModelId;
   name: string;
-  provider: 'Google Gemini';
+  provider:
+    | 'Google Gemini'
+    | 'OpenAI'
+    | 'Anthropic'
+    | 'Perplexity'
+    | 'DeepSeek'
+    | 'Grok'
+    | 'Groq';
   badge: string;
   description: string;
   timeoutMs: number;
   supportsSearch: boolean;
   supportsMultimodal: boolean;
   status: 'available' | 'degraded' | 'unavailable';
+  requiresPluginId?: string;
 }
 
 export type AgentToolId =
@@ -289,3 +304,59 @@ export interface StudyPlan {
   updatedAt: number;
   isActive: boolean;
 }
+
+export type PluginVerificationStatus =
+  | 'connected'
+  | 'disconnected'
+  | 'connecting'
+  | 'needs_reauth'
+  | 'verification_failed'
+  | 'connection_expired'
+  | 'external_only'
+  | 'builtin';
+
+export interface PluginConnectionRecord {
+  pluginId: string;
+  userId?: string;
+  status: PluginVerificationStatus;
+  accountLabel?: string;
+  keyHint?: string;
+  grantedScopes?: string[];
+  requestsToday: number;
+  requestsTotal: number;
+  lastUsedDate?: string;
+  lastVerifiedAt?: number;
+  lastError?: string;
+  updatedAt: number;
+}
+
+export interface PendingToolAction {
+  id: string;
+  pluginId: string;
+  pluginName: string;
+  actionType:
+    | 'gmail_send'
+    | 'calendar_create_event'
+    | 'drive_create_file'
+    | 'docs_create'
+    | 'tasks_create'
+    | 'chat_post_message'
+    | 'uplika_schedule_post'
+    | 'dropbox_save_file'
+    | 'canva_export_design';
+  actionTitle: string;
+  targetSummary: string;
+  payload: Record<string, string>;
+  originalUserPrompt: string;
+  createdAt: number;
+}
+
+export interface PluginExecutionResult {
+  success: boolean;
+  pluginId: string;
+  summaryMarkdown: string;
+  sources?: WebSource[];
+  needsAuth?: boolean;
+  error?: string;
+}
+

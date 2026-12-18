@@ -60,7 +60,7 @@ export function buildAgentTaskPlan(
       isMultiStepTask: true,
       primaryTool: "data_analyst",
       steps,
-      agentSystemDirective: `\n\n[EDONRA DATA ANALYSIS AGENT ACTIVE]:
+      agentSystemDirective: `\n\n[LUNA Z DATA ANALYSIS AGENT ACTIVE]:
 - You are executing a multi-step Data Analysis workflow.
 - Structure your response clearly with:
   1. 📊 **Executive Data Summary & Cleaning Report** (rows, columns, missing values handled)
@@ -95,7 +95,7 @@ export function buildAgentTaskPlan(
       isMultiStepTask: true,
       primaryTool: "document_processor",
       steps,
-      agentSystemDirective: `\n\n[EDONRA DOCUMENT INTELLIGENCE AGENT ACTIVE]:
+      agentSystemDirective: `\n\n[LUNA Z DOCUMENT INTELLIGENCE AGENT ACTIVE]:
 - Ground your analysis directly in the uploaded document's contents.
 - Highlight key definitions, core arguments, important formulas/dates, and provide a structured summary or answer the user's specific question accurately.`,
     };
@@ -131,7 +131,7 @@ export function buildAgentTaskPlan(
       isMultiStepTask: true,
       primaryTool: "web_researcher",
       steps,
-      agentSystemDirective: `\n\n[EDONRA WEB RESEARCH MODE ACTIVE]:
+      agentSystemDirective: `\n\n[LUNA Z WEB RESEARCH MODE ACTIVE]:
 - Perform thorough live Google Search grounding before answering.
 - Organize findings with clear headings, dates/recency context, and verified facts.
 - NEVER fabricate URLs, citations, or statistics. If any detail cannot be verified from live sources, state that transparently.`,
@@ -168,7 +168,7 @@ export function buildAgentTaskPlan(
       isMultiStepTask: true,
       primaryTool: "coding_assistant",
       steps,
-      agentSystemDirective: `\n\n[EDONRA CODING & SOFTWARE ARCHITECTURE AGENT ACTIVE]:
+      agentSystemDirective: `\n\n[LUNA Z CODING & SOFTWARE ARCHITECTURE AGENT ACTIVE]:
 - Provide production-ready, well-commented code with clear explanation of logic.
 - Include Time & Space Complexity analysis ($O(...)$) and edge-case handling.`,
     };
@@ -199,7 +199,7 @@ export function buildAgentTaskPlan(
       isMultiStepTask: true,
       primaryTool: "study_planner_agent",
       steps,
-      agentSystemDirective: `\n\n[EDONRA MULTI-STEP STUDY AGENT ACTIVE]:
+      agentSystemDirective: `\n\n[LUNA Z MULTI-STEP STUDY AGENT ACTIVE]:
 - Decompose this problem systematically:
   1. 🎯 **Step-by-Step Task Plan / Core Concept Breakdown**
   2. 🧠 **Detailed Derivation / Solution with Verification**

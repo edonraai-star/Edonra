@@ -195,7 +195,7 @@ export const ChatInput = React.memo(
       return (
         <div
           id="chat-input-container"
-          className="relative w-full border-t border-slate-200/80 bg-white/95 backdrop-blur-md px-3 py-2 sm:px-4 sm:py-2.5 z-20"
+          className="relative w-full border-t border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md px-3 py-2 sm:px-4 sm:py-2.5 z-20"
           onDrop={handleDrop}
           onDragOver={handleDragOver}
         >
@@ -347,7 +347,7 @@ export const ChatInput = React.memo(
             />
 
             {/* Main Interactive Input Bar */}
-            <div className="relative flex items-end gap-1.5 rounded-3xl border border-slate-300 bg-white p-1.5 shadow-xs transition-all focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 hover:border-slate-400">
+            <div className="relative flex items-end gap-1.5 rounded-3xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-xs transition-all focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 hover:border-slate-400 dark:hover:border-slate-600">
               {/* 1. [ + ] Attachment Menu */}
               <div className="relative" ref={menuRef}>
                 <button
@@ -435,27 +435,27 @@ export const ChatInput = React.memo(
                       : responseMode === "web_research"
                       ? "Search the live web with verified citations..."
                       : responseMode === "agent_task"
-                      ? "Describe a complex coding, study, or analysis task..."
-                      : "Ask EDONRA anything..."
+                      ? "Describe a complex coding, research, or workflow task..."
+                      : "Ask LUNA Z anything..."
                   }
                   disabled={disabled}
                   autoComplete="off"
                   autoCorrect="on"
                   spellCheck="true"
                   rows={1}
-                  className="max-h-36 min-h-[38px] sm:min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2 sm:px-2.5 sm:py-2.5 text-base sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none disabled:opacity-50 touch-manipulation leading-relaxed font-normal"
+                  className="max-h-36 min-h-[38px] sm:min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2 sm:px-2.5 sm:py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none disabled:opacity-50 touch-manipulation leading-relaxed font-normal"
                   aria-label="Type message"
                 />
 
-                {/* 3. [ ONE Conversational Voice AI Microphone Button ] */}
+                {/* 3. [ Conversational Voice AI Microphone Button ] */}
                 <button
                   type="button"
                   id="btn-mic-voice"
                   onClick={() => onOpenVoice?.()}
                   disabled={disabled || isLoading}
-                  className="group flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-50/50 hover:bg-indigo-100/70 border border-indigo-100/80 transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-                  title="EDONRA Conversational Voice AI"
-                  aria-label="EDONRA Conversational Voice AI"
+                  className="group flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-50/70 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900 border border-sky-200/80 dark:border-sky-800 transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                  title="LUNA Z Voice Assistant"
+                  aria-label="LUNA Z Voice Assistant"
                 >
                   <EdonraVoiceMicIcon state="idle" size="md" />
                 </button>

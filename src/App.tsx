@@ -1,17 +1,19 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Header } from "./components/Header";
-import { NavDrawer } from "./components/NavDrawer";
+import { Header, MainNavView } from "./components/Header";
 import { WelcomeState } from "./components/WelcomeState";
 import { MessageItem } from "./components/MessageItem";
 import { ChatInput, ChatInputHandle } from "./components/ChatInput";
-import { HistorySidebar } from "./components/HistorySidebar";
+import { AIToolsPage } from "./components/AIToolsPage";
+import { PluginsPage } from "./components/PluginsPage";
+import { HistoryPage } from "./components/HistoryPage";
 import { SettingsModal } from "./components/SettingsModal";
 import { AccountModal } from "./components/AccountModal";
 import { StudentProfileModal } from "./components/StudentProfileModal";
 import { StudyPlannerModal } from "./components/StudyPlannerModal";
 import { GoalsModal } from "./components/GoalsModal";
 import { VoiceConversationOverlay } from "./components/VoiceConversationOverlay";
-import { Message, ChatSession, MessageAttachment, AuthUser, StudyPlan, AIResponseMode, AgentExecutionStep } from "./types";
+import { GoogleMapsExplorerModal } from "./components/GoogleMapsExplorerModal";
+import { Message, ChatSession, MessageAttachment, AuthUser, StudyPlan, AIResponseMode, AgentExecutionStep, PendingToolAction } from "./types";
 import {
   getSavedMemories,
   getRelevantMemoriesForQuery,
@@ -22,7 +24,14 @@ import {
   detectMemoryProposal,
   subscribeUserMemories,
 } from "./utils/memoryUtils";
-import { getChatSettings } from "./utils/userSettingsService";
+import {
+  getChatSettings,
+  getAppTheme,
+  applyAppThemeClass,
+  saveAppTheme,
+  AppThemeMode,
+  THEME_CHANGE_EVENT,
+} from "./utils/userSettingsService";
 import { subscribeUserGoals } from "./utils/goalsService";
 import {
   getAuthenticatedUser,
@@ -31,7 +40,6 @@ import {
 import { getStudentProfile } from "./utils/studentContextService";
 import {
   getActiveStudyPlan,
-  getTodayPlannerStats,
   processPlannerChatIntent,
   STUDY_PLAN_CHANGE_EVENT,
 } from "./utils/studyPlannerService";
@@ -45,7 +53,17 @@ import {
   deleteUserSession,
 } from "./utils/historyService";
 import { isImageGenerationQuery, generateAIImage } from "./utils/imageGenUtils";
-import { Brain, CheckCircle2, Sparkles, X, Smartphone, Download, Share2, MoreVertical, PlusSquare } from "lucide-react";
+import {
+  fetchServerPluginStatus,
+  PLUGINS_CHANGE_EVENT,
+  ServerPluginStatusResponse,
+} from "./utils/workspacePluginService";
+import {
+  executeApprovedToolAction,
+  routePluginsForUserPrompt,
+} from "./utils/pluginToolRouter";
+import { auth } from "./firebase";
+import { Brain, CheckCircle2, Sparkles, X, Smartphone, ShieldCheck, AlertTriangle, Plug, MapPin, Loader2 } from "lucide-react";
 
 // Helper function to create clean, meaningful titles
 function generateSessionTitle(text: string, attachment?: MessageAttachment): string {
@@ -86,13 +104,24 @@ export default function App() {
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [activeView, setActiveView] = useState<MainNavView>(() => {
+    try {
+      const view = new URLSearchParams(window.location.search).get("view");
+      if (view === "tools" || view === "plugins" || view === "history" || view === "settings") {
+        return view;
+      }
+    } catch {}
+    return "chat";
+  });
+  const [theme, setTheme] = useState<AppThemeMode>(() => {
+    const t = getAppTheme();
+    applyAppThemeClass(t);
+    return t;
+  });
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isStudentProfileOpen, setIsStudentProfileOpen] = useState(false);
   const [isStudyPlannerOpen, setIsStudyPlannerOpen] = useState(false);
   const [isGoalsOpen, setIsGoalsOpen] = useState(false);
-  const [isNavDrawerOpen, setIsNavDrawerOpen] = useState(false);
   const [isVoiceOverlayOpen, setIsVoiceOverlayOpen] = useState(false);
   const [activeStudyPlan, setActiveStudyPlan] = useState<StudyPlan | null>(() => getActiveStudyPlan(authUser?.id));
   const [memoryToast, setMemoryToast] = useState<{ text: string; visible: boolean; id?: string } | null>(null);
@@ -106,6 +135,56 @@ export default function App() {
   const [isAppInstalled, setIsAppInstalled] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
 
+  // LUNA Z Plugins, Google Maps Explorer & Write-Approval State
+  const [pluginsInitialId, setPluginsInitialId] = useState<string | null>(null);
+  const [isMapsExplorerOpen, setIsMapsExplorerOpen] = useState(false);
+  const [mapsInitialQuery, setMapsInitialQuery] = useState<string | undefined>(undefined);
+  const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
+  const [serverPluginStatus, setServerPluginStatus] = useState<ServerPluginStatusResponse | null>(null);
+  const [pendingToolAction, setPendingToolAction] = useState<PendingToolAction | null>(null);
+  const [pendingActionBusy, setPendingActionBusy] = useState(false);
+  const [unconnectedPluginPrompt, setUnconnectedPluginPrompt] = useState<{ id: string; name: string } | null>(null);
+
+  // Keep theme synchronized across tabs/settings
+  useEffect(() => {
+    applyAppThemeClass(theme);
+    const onThemeEvent = (e: any) => {
+      if (e?.detail === "dark" || e?.detail === "light") {
+        setTheme(e.detail);
+        applyAppThemeClass(e.detail);
+      }
+    };
+    window.addEventListener(THEME_CHANGE_EVENT, onThemeEvent);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeEvent);
+  }, [theme]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next: AppThemeMode = prev === "dark" ? "light" : "dark";
+      saveAppTheme(next);
+      return next;
+    });
+  }, []);
+
+  // Listen for Google Maps Platform Demo Key Quota Exceeded
+  useEffect(() => {
+    const onQuotaExceeded = () => setGmpQuotaExceeded(true);
+    window.addEventListener("gmp-quota-exceeded", onQuotaExceeded);
+    return () => window.removeEventListener("gmp-quota-exceeded", onQuotaExceeded);
+  }, []);
+
+  // Sync live server plugin status
+  useEffect(() => {
+    const refreshPlugins = async () => {
+      const status = await fetchServerPluginStatus();
+      setServerPluginStatus(status);
+    };
+
+    void refreshPlugins();
+    window.addEventListener(PLUGINS_CHANGE_EVENT, refreshPlugins);
+    return () => window.removeEventListener(PLUGINS_CHANGE_EVENT, refreshPlugins);
+  }, [authUser?.id]);
+
   // Listen for PWA beforeinstallprompt event on Android / Chromium
   useEffect(() => {
     const handleBeforeInstall = (e: Event) => {
@@ -117,7 +196,7 @@ export default function App() {
       setIsAppInstalled(true);
       setDeferredInstallPrompt(null);
       setShowInstallGuide(false);
-      console.log('[EDONRA PWA] Application installed successfully!');
+      console.log('[LUNA Z PWA] Application installed successfully!');
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
@@ -153,23 +232,20 @@ export default function App() {
         deferredInstallPrompt.prompt();
         const choiceResult = await deferredInstallPrompt.userChoice;
         if (choiceResult?.outcome === 'accepted') {
-          console.log('[EDONRA PWA] User accepted installation prompt');
+          console.log('[LUNA Z PWA] User accepted installation prompt');
           setDeferredInstallPrompt(null);
           setIsAppInstalled(true);
         } else {
-          console.log('[EDONRA PWA] User dismissed installation prompt');
+          console.log('[LUNA Z PWA] User dismissed installation prompt');
         }
       } catch (err) {
-        console.warn('[EDONRA PWA] Error triggering install prompt:', err);
+        console.warn('[LUNA Z PWA] Error triggering install prompt:', err);
         setShowInstallGuide(true);
       }
     } else {
       setShowInstallGuide(true);
     }
   }, [deferredInstallPrompt]);
-
-  // Compute today's study plan statistics
-  const todayPlannerStats = React.useMemo(() => getTodayPlannerStats(activeStudyPlan), [activeStudyPlan]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -376,7 +452,7 @@ export default function App() {
 
   // Clean error message formatter so raw JSON is never shown to the user
   const formatUserFriendlyError = useCallback((err: any): string => {
-    if (!err) return "EDONRA is temporarily unavailable. Please try again in a moment.";
+    if (!err) return "LUNA Z is temporarily unavailable. Please try again in a moment.";
     let msg = typeof err === "string" ? err : err.message || String(err);
 
     // Extract from JSON error if stringified JSON
@@ -408,7 +484,7 @@ export default function App() {
       lower.includes("unavailable") ||
       lower.includes("overloaded")
     ) {
-      return "EDONRA is currently experiencing high demand. Please tap Retry in a moment.";
+      return "LUNA Z is currently experiencing high demand. Please tap Retry in a moment.";
     }
     if (
       lower.includes("429") ||
@@ -427,7 +503,7 @@ export default function App() {
 
     // If still looks like JSON or unformatted error, give friendly default
     if (msg.includes("{\n") || msg.startsWith("{") || msg.includes("ApiError")) {
-      return "EDONRA is currently experiencing high demand. Please tap Retry in a moment.";
+      return "LUNA Z is currently experiencing high demand. Please tap Retry in a moment.";
     }
 
     return msg;
@@ -564,7 +640,7 @@ export default function App() {
         }
       }
 
-      // Process EDONRA Memory safely in background if memory is enabled
+      // Process LUNA Z Memory safely in background if memory is enabled
       const memoryActive = isMemoryEnabled(authUser?.id);
       if (memoryActive && content) {
         try {
@@ -726,6 +802,37 @@ export default function App() {
         const relevantMemories = getRelevantMemoriesForQuery(content, currentMemories, 18);
         const currentChatSettings = getChatSettings(authUser?.id);
 
+        // Auto-discover & run safe read-only plugin lookups (never auto-executes writes)
+        let pluginContextSummary = "";
+        let pluginSources: any[] = [];
+        if (content) {
+          try {
+            const routeRes = await routePluginsForUserPrompt(content, serverPluginStatus);
+            pluginContextSummary = routeRes.pluginContextSummary;
+            pluginSources = routeRes.sources;
+
+            if (routeRes.pendingApprovalAction) {
+              setPendingToolAction(routeRes.pendingApprovalAction);
+              pluginContextSummary +=
+                `\n\n[PENDING APPROVAL ACTION PREPARED]\n` +
+                `LUNA Z prepared an Approval Card for "${routeRes.pendingApprovalAction.actionTitle}". ` +
+                `Tell the user cleanly to review the details and click "Approve & Execute" below before anything is sent or modified.`;
+            }
+            if (routeRes.unconnectedHintPlugin) {
+              setUnconnectedPluginPrompt(routeRes.unconnectedHintPlugin);
+            }
+            if (routeRes.suggestMapsExplorer) {
+              setMapsInitialQuery(routeRes.suggestMapsExplorer.query);
+            }
+          } catch {
+            // Non-blocking plugin router
+          }
+        }
+
+        const firebaseIdToken = auth.currentUser
+          ? await auth.currentUser.getIdToken().catch(() => null)
+          : null;
+
         // Safety timeout in case the connection stalls
         const clientTimeout = setTimeout(() => {
           if (abortControllerRef.current) {
@@ -740,8 +847,10 @@ export default function App() {
 
           response = await fetch("/api/chat/stream", {
             method: "POST",
+            credentials: "include",
             headers: {
               "Content-Type": "application/json",
+              ...(firebaseIdToken ? { Authorization: `Bearer ${firebaseIdToken}` } : {}),
             },
             body: JSON.stringify({
               messages: historyForApi,
@@ -749,6 +858,7 @@ export default function App() {
               memoryEnabled: memoryActive,
               preferredModel: currentChatSettings.preferredModel,
               responseMode,
+              pluginContextSummary: pluginContextSummary || undefined,
               studentProfile: getStudentProfile(authUser?.id),
               studyPlan: currentPlan
                 ? {
@@ -875,6 +985,12 @@ export default function App() {
         }
 
         // Finalize assistant message
+        const mergedPluginSources = [...collectedSources, ...pluginSources].filter(
+          (src, idx, arr) =>
+            src &&
+            typeof src.url === "string" &&
+            arr.findIndex((item) => item?.url === src.url) === idx
+        );
         setMessages((current) => {
           const finalized = current.map((msg) =>
             msg.id === assistantMessageId
@@ -883,7 +999,10 @@ export default function App() {
                   content: accumulatedText,
                   status: "complete" as const,
                   groundingMetadata: collectedGroundingMetadata || msg.groundingMetadata,
-                  sources: collectedSources.length > 0 ? collectedSources : msg.sources || [],
+                  sources:
+                    mergedPluginSources.length > 0
+                      ? mergedPluginSources
+                      : msg.sources || [],
                 }
               : msg
           );
@@ -994,162 +1113,411 @@ export default function App() {
   }, [messages, isLoading, handleSendMessage]);
 
   return (
-    <div className="flex h-[100dvh] min-h-[100dvh] w-full flex-col bg-slate-50 text-slate-900 selection:bg-indigo-500 selection:text-white overscroll-none">
-      {/* Top Navigation Bar */}
+    <div className="flex h-[100dvh] min-h-[100dvh] w-full flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-sky-500 selection:text-white overscroll-none pb-[52px] md:pb-0">
+      {/* Google Maps Demo Key Quota Exceeded Sticky Alert */}
+      {gmpQuotaExceeded && (
+        <div
+          id="gmp-quota-banner"
+          className="z-40 flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-950"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+            <span>
+              <strong>Google Maps quota limit reached:</strong> Maps features are temporarily limited by Google Maps Platform demo key quotas.{" "}
+              <a
+                href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold underline text-amber-900"
+              >
+                Learn how to resolve or upgrade billing
+              </a>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setGmpQuotaExceeded(false)}
+            className="rounded-lg px-2 py-1 text-[11px] font-semibold hover:bg-amber-100 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Top Navigation Bar & Mobile Bottom Nav */}
       <Header
-        onToggleMenu={() => setIsNavDrawerOpen(true)}
+        activeView={activeView}
+        onSelectView={(v) => {
+          if (v !== "plugins") setPluginsInitialId(null);
+          setActiveView(v);
+        }}
         onNewChat={handleNewChat}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        user={authUser}
+        onOpenAccount={() => setIsAccountOpen(true)}
       />
 
-      {/* Main Chat Area */}
+      {/* Main Workspace Container */}
       <main className="relative flex flex-1 flex-col overflow-hidden">
-        {/* Floating Memory Notification Toast */}
-        {memoryToast && memoryToast.visible && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 max-w-md w-[92%] sm:w-auto animate-fadeIn pointer-events-auto">
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-purple-950/95 text-purple-100 px-4 py-2.5 text-xs font-medium shadow-xl backdrop-blur-md border border-purple-700/60">
-              <div className="flex items-center gap-2 min-w-0">
-                <Brain className="h-4 w-4 text-purple-300 shrink-0 animate-pulse" />
-                <span className="truncate">{memoryToast.text}</span>
+        {/* VIEW 1: CHAT */}
+        {activeView === "chat" && (
+          <>
+            {/* Floating Memory Notification Toast */}
+            {memoryToast && memoryToast.visible && (
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 max-w-md w-[92%] sm:w-auto animate-fadeIn pointer-events-auto">
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-purple-950/95 text-purple-100 px-4 py-2.5 text-xs font-medium shadow-xl backdrop-blur-md border border-purple-700/60">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Brain className="h-4 w-4 text-purple-300 shrink-0" />
+                    <span className="truncate">{memoryToast.text}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMemoryToast(null);
+                      setActiveView("settings");
+                    }}
+                    className="shrink-0 text-[11px] font-semibold text-purple-300 hover:text-white underline ml-1 cursor-pointer"
+                  >
+                    View
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setMemoryToast(null);
-                  setIsSettingsOpen(true);
-                }}
-                className="shrink-0 text-[11px] font-semibold text-purple-300 hover:text-white underline ml-1 cursor-pointer"
-              >
-                View
-              </button>
-            </div>
-          </div>
-        )}
+            )}
 
-        {/* Interactive Memory Proposal Banner */}
-        {memoryProposal && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 max-w-md w-[92%] sm:w-auto animate-fadeIn pointer-events-auto">
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-white text-slate-800 p-3.5 shadow-xl border border-purple-200">
-              <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-purple-100 text-purple-700 shrink-0 mt-0.5">
-                  <Sparkles className="h-3.5 w-3.5" />
+            {/* Interactive Memory Proposal Banner */}
+            {memoryProposal && (
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 max-w-md w-[92%] sm:w-auto animate-fadeIn pointer-events-auto">
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 p-3.5 shadow-xl border border-purple-200 dark:border-purple-800">
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 shrink-0 mt-0.5">
+                      <Sparkles className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-slate-900 dark:text-white leading-tight">
+                        Remember this for future chats?
+                      </p>
+                      <p className="text-[11px] text-purple-700 dark:text-purple-300 font-medium truncate mt-0.5">
+                        &ldquo;{memoryProposal.fact}&rdquo;
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addMemory(memoryProposal.fact, memoryProposal.category, authUser?.id);
+                        setMemoryProposal(null);
+                        setMemoryToast({ text: `Remembered: "${memoryProposal.fact}"`, visible: true });
+                        setTimeout(() => setMemoryToast(null), 3500);
+                      }}
+                      className="rounded-xl bg-purple-600 px-2.5 py-1 text-xs font-bold text-white shadow-2xs hover:bg-purple-700 transition cursor-pointer"
+                    >
+                      Remember
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMemoryProposal(null)}
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 transition cursor-pointer"
+                    >
+                      Skip
+                    </button>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-slate-900 leading-tight">
-                    Remember this for future study sessions?
-                  </p>
-                  <p className="text-[11px] text-purple-700 font-medium truncate mt-0.5">
-                    &ldquo;{memoryProposal.fact}&rdquo;
-                  </p>
+              </div>
+            )}
+
+            {messages.length === 0 ? (
+              <div className="flex flex-1 overflow-y-auto overscroll-contain">
+                <WelcomeState
+                  onSelectPrompt={handleSendMessage}
+                  onOpenMyGoals={() => setIsGoalsOpen(true)}
+                  onOpenStudyPlanner={() => setIsStudyPlannerOpen(true)}
+                  onOpenTools={() => setActiveView("tools")}
+                  userId={authUser?.id}
+                />
+              </div>
+            ) : (
+              <div
+                id="chat-messages-scroll-area"
+                className="flex-1 overflow-y-auto px-2.5 py-3 sm:px-6 sm:py-5 overscroll-contain"
+              >
+                <div className="mx-auto max-w-3xl space-y-3 sm:space-y-4">
+                  {messages.map((msg, idx) => (
+                    <MessageItem
+                      key={msg.id}
+                      message={msg}
+                      onRetry={msg.status === "error" ? handleRetry : undefined}
+                      onRegenerate={
+                        msg.role === "assistant" &&
+                        msg.status === "complete" &&
+                        idx === messages.length - 1 &&
+                        !isLoading
+                          ? handleRetry
+                          : undefined
+                      }
+                      onGenerateVariation={(prompt) => handleSendMessage(`Make another variation of: ${prompt}`)}
+                    />
+                  ))}
+                  <div ref={messagesEndRef} className="h-2 sm:h-4" />
                 </div>
+              </div>
+            )}
+
+            {/* Quick Connect Plugin Prompt (if user asked about an unconnected Workspace/3P plugin) */}
+            {unconnectedPluginPrompt && (
+              <div className="mx-auto w-full max-w-3xl px-3 pb-2 shrink-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/60 px-3.5 py-2 text-xs text-sky-900 dark:text-sky-100">
+                  <div className="flex items-center gap-2">
+                    <Plug className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                    <span>
+                      <strong>{unconnectedPluginPrompt.name}</strong> is not connected. Connect it in Plugins to enable live access.
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPluginsInitialId(unconnectedPluginPrompt.id);
+                        setActiveView("plugins");
+                        setUnconnectedPluginPrompt(null);
+                      }}
+                      className="rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-sky-700 cursor-pointer"
+                    >
+                      Connect {unconnectedPluginPrompt.name}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUnconnectedPluginPrompt(null)}
+                      className="rounded-lg px-2 py-1 text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900 cursor-pointer"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+        {/* Quick Maps Explorer Pill if user asked a location/places query */}
+        {mapsInitialQuery && !isMapsExplorerOpen && (
+          <div className="mx-auto w-full max-w-3xl px-3 pb-2 shrink-0">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 px-3.5 py-2 text-xs text-emerald-900 dark:text-emerald-100">
+              <div className="flex items-center gap-2 truncate">
+                <MapPin className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="truncate">Explore places on interactive Google Maps</span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => {
-                    addMemory(memoryProposal.fact, memoryProposal.category, authUser?.id);
-                    setMemoryProposal(null);
-                    setMemoryToast({ text: `Remembered: "${memoryProposal.fact}"`, visible: true });
-                    setTimeout(() => setMemoryToast(null), 3500);
-                  }}
-                  className="rounded-xl bg-purple-600 px-2.5 py-1 text-xs font-bold text-white shadow-2xs hover:bg-purple-700 transition cursor-pointer"
+                  onClick={() => setIsMapsExplorerOpen(true)}
+                  className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
                 >
-                  Remember
+                  Open Maps
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMemoryProposal(null)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                  onClick={() => setMapsInitialQuery(undefined)}
+                  className="rounded-lg px-2 py-1 text-[11px] text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900 cursor-pointer"
                 >
-                  Skip
+                  Hide
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {messages.length === 0 ? (
-          <div className="flex flex-1 overflow-y-auto overscroll-contain">
-            <WelcomeState
-              onSelectPrompt={handleSendMessage}
-              onOpenMyGoals={() => setIsGoalsOpen(true)}
-              onOpenStudyPlanner={() => setIsStudyPlannerOpen(true)}
-              userId={authUser?.id}
-            />
-          </div>
-        ) : (
-          <div
-            id="chat-messages-scroll-area"
-            className="flex-1 overflow-y-auto px-2.5 py-3 sm:px-6 sm:py-5 overscroll-contain"
-          >
-            <div className="mx-auto max-w-3xl space-y-3 sm:space-y-4">
-              {messages.map((msg, idx) => (
-                <MessageItem
-                  key={msg.id}
-                  message={msg}
-                  onRetry={msg.status === "error" ? handleRetry : undefined}
-                  onRegenerate={
-                    msg.role === "assistant" &&
-                    msg.status === "complete" &&
-                    idx === messages.length - 1 &&
-                    !isLoading
-                      ? handleRetry
-                      : undefined
-                  }
-                  onGenerateVariation={(prompt) => handleSendMessage(`Make another variation of: ${prompt}`)}
-                />
-              ))}
-              <div ref={messagesEndRef} className="h-2 sm:h-4" />
+        {/* Explicit Write-Action Approval Card (Always Required Before Mutations) */}
+        {pendingToolAction && (
+          <div className="mx-auto w-full max-w-3xl px-3 pb-2.5 shrink-0 animate-fadeIn">
+            <div className="rounded-2xl border border-sky-300 dark:border-sky-800 bg-white dark:bg-slate-900 p-3.5 shadow-md space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300">
+                    <ShieldCheck className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                      Approval Required: {pendingToolAction.actionTitle}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {pendingToolAction.pluginName} • {pendingToolAction.targetSummary}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPendingToolAction(null)}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 cursor-pointer"
+                  aria-label="Cancel action"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {Object.entries(pendingToolAction.payload).map(([fieldKey, fieldVal]) => (
+                  <div key={fieldKey} className={fieldKey === 'body' || fieldKey === 'content' || fieldKey === 'description' ? 'sm:col-span-2' : ''}>
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-0.5">
+                      {fieldKey}
+                    </label>
+                    <input
+                      type="text"
+                      value={fieldVal}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setPendingToolAction((curr) =>
+                          curr
+                            ? {
+                                ...curr,
+                                payload: { ...curr.payload, [fieldKey]: nextVal },
+                              }
+                            : null
+                        );
+                      }}
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 focus:border-sky-500 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={pendingActionBusy}
+                  onClick={() => setPendingToolAction(null)}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={pendingActionBusy}
+                  onClick={async () => {
+                    if (!pendingToolAction) return;
+                    setPendingActionBusy(true);
+                    try {
+                      const resultMarkdown = await executeApprovedToolAction(pendingToolAction);
+                      setMessages((prev) => [
+                        ...prev,
+                        {
+                          id: `msg-act-${Date.now()}`,
+                          role: "assistant",
+                          content: resultMarkdown,
+                          timestamp: Date.now(),
+                          status: "complete",
+                        },
+                      ]);
+                      setPendingToolAction(null);
+                    } catch (err: any) {
+                      setMessages((prev) => [
+                        ...prev,
+                        {
+                          id: `msg-act-err-${Date.now()}`,
+                          role: "assistant",
+                          content: `Action paused: ${err?.message || "Execution failed."}`,
+                          timestamp: Date.now(),
+                          status: "complete",
+                        },
+                      ]);
+                    } finally {
+                      setPendingActionBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-sky-700 disabled:opacity-50 cursor-pointer"
+                >
+                  {pendingActionBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                  <span>Approve & Execute</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Input Bar */}
-        <ChatInput
-          ref={chatInputRef}
-          onSend={handleSendMessage}
-          onStop={handleStopGenerating}
-          isLoading={isLoading}
-          onOpenVoice={() => setIsVoiceOverlayOpen(true)}
-          responseMode={responseMode}
-          onChangeResponseMode={setResponseMode}
-        />
+            {/* Input Bar */}
+            <ChatInput
+              ref={chatInputRef}
+              onSend={handleSendMessage}
+              onStop={handleStopGenerating}
+              isLoading={isLoading}
+              onOpenVoice={() => setIsVoiceOverlayOpen(true)}
+              responseMode={responseMode}
+              onChangeResponseMode={setResponseMode}
+            />
+          </>
+        )}
+
+        {/* VIEW 2: AI TOOLS (15 FUNCTIONAL TOOLS) */}
+        {activeView === "tools" && (
+          <AIToolsPage
+            userId={authUser?.id}
+            onOpenVoice={() => setIsVoiceOverlayOpen(true)}
+            onOpenStudyPlanner={() => setIsStudyPlannerOpen(true)}
+            onOpenMyGoals={() => setIsGoalsOpen(true)}
+            onSendToChat={(promptText) => {
+              setActiveView("chat");
+              void handleSendMessage(promptText);
+            }}
+          />
+        )}
+
+        {/* VIEW 3: PLUGINS & INTEGRATIONS CENTER */}
+        {activeView === "plugins" && (
+          <PluginsPage
+            user={authUser}
+            initialPluginId={pluginsInitialId}
+            onOpenMapsExplorer={() => setIsMapsExplorerOpen(true)}
+            onOpenAccountModal={() => setIsAccountOpen(true)}
+            onPickedDriveFiles={(files) => {
+              if (files.length > 0) {
+                const listStr = files.map((f) => `"${f.name}"`).join(", ");
+                setActiveView("chat");
+                void handleSendMessage(
+                  `I selected ${listStr} from Google Drive via Google Picker. Help me organize or summarize these files.`
+                );
+              }
+            }}
+          />
+        )}
+
+        {/* VIEW 4: HISTORY */}
+        {activeView === "history" && (
+          <HistoryPage
+            sessions={sessions}
+            currentSessionId={currentSessionId}
+            onSelectSession={(id) => {
+              handleSelectSession(id);
+              setActiveView("chat");
+            }}
+            onDeleteSession={handleDeleteSession}
+            onNewChat={() => {
+              handleNewChat();
+              setActiveView("chat");
+            }}
+          />
+        )}
+
+        {/* VIEW 5: SETTINGS */}
+        {activeView === "settings" && (
+          <SettingsModal
+            embedded
+            isOpen
+            onClose={() => setActiveView("chat")}
+            user={authUser}
+            onOpenAccount={() => setIsAccountOpen(true)}
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onInstallApp={handleTriggerInstall}
+            isInstallable={!isAppInstalled}
+          />
+        )}
       </main>
 
-      {/* Slide-over Navigation Drawer (Menu) */}
-      <NavDrawer
-        isOpen={isNavDrawerOpen}
-        onClose={() => setIsNavDrawerOpen(false)}
-        onNewChat={handleNewChat}
-        onOpenVoice={() => setIsVoiceOverlayOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        onOpenAccount={() => setIsAccountOpen(true)}
-        onInstallApp={handleTriggerInstall}
-        isInstallable={!isAppInstalled}
-        sessions={sessions}
-        currentSessionId={currentSessionId}
-        onSelectSession={handleSelectSession}
-        onDeleteSession={handleDeleteSession}
-        user={authUser}
-      />
-
-      {/* Slide-over Drawer for Chat History */}
-      <HistorySidebar
-        isOpen={isHistoryOpen}
-        onClose={() => setIsHistoryOpen(false)}
-        sessions={sessions}
-        currentSessionId={currentSessionId}
-        onSelectSession={handleSelectSession}
-        onDeleteSession={handleDeleteSession}
-        onNewChat={handleNewChat}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-      />
-
-      {/* Mobile-Friendly Settings Modal */}
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        user={authUser}
-        onOpenAccount={() => setIsAccountOpen(true)}
+      {/* Google Maps & Places Explorer Modal */}
+      <GoogleMapsExplorerModal
+        isOpen={isMapsExplorerOpen}
+        onClose={() => setIsMapsExplorerOpen(false)}
+        initialQuery={mapsInitialQuery}
+        userId={authUser?.id}
       />
 
       {/* Student & Academic Profile Modal */}
@@ -1165,7 +1533,10 @@ export default function App() {
         isOpen={isGoalsOpen}
         onClose={() => setIsGoalsOpen(false)}
         userId={authUser?.id}
-        onOpenChatWithPrompt={(prompt) => handleSendMessage(prompt)}
+        onOpenChatWithPrompt={(prompt) => {
+          setActiveView("chat");
+          void handleSendMessage(prompt);
+        }}
       />
 
       {/* Personal Study Planner Modal */}
@@ -1173,7 +1544,10 @@ export default function App() {
         isOpen={isStudyPlannerOpen}
         onClose={() => setIsStudyPlannerOpen(false)}
         userId={authUser?.id}
-        onOpenChatWithPrompt={(prompt) => handleSendMessage(prompt)}
+        onOpenChatWithPrompt={(prompt) => {
+          setActiveView("chat");
+          void handleSendMessage(prompt);
+        }}
       />
 
       {/* Account Profile & Google Sign In Dialog */}
@@ -1205,24 +1579,24 @@ export default function App() {
         >
           <div
             id="pwa-install-modal-card"
-            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl border border-slate-200 text-slate-900 space-y-4"
+            className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-600 text-white shadow-xs">
                   <Smartphone className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900 text-base">Install EDONRA App</h3>
-                  <p className="text-xs text-slate-500">Fast, offline-ready study partner</p>
+                  <h3 className="font-bold text-slate-900 dark:text-white text-base">Install LUNA Z App</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Fast, offline-ready AI workspace</p>
                 </div>
               </div>
               <button
                 type="button"
                 id="btn-close-pwa-modal"
                 onClick={() => setShowInstallGuide(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

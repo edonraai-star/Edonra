@@ -1,6 +1,6 @@
 {
-  "name": "EDONRA",
-  "description": "A clean, modern, and intuitive AI chat assistant powered by Gemini.",
+  "name": "LUNA Z",
+  "description": "LUNA Z — Futuristic AI assistant, creative tools suite, and connected plugins ecosystem powered by Google Gemini.",
   "requestFramePermissions": [
     "microphone"
   ],

@@ -5,7 +5,7 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import rehypeRaw from "rehype-raw";
 import { Message, SpreadsheetAnalysisReport } from "../types";
-import { AidoLogo } from "./AidoLogo";
+import { LunaZLogo } from "./AidoLogo";
 import { geminiVoiceEngine } from "../utils/geminiVoiceEngine";
 import {
   Copy,
@@ -57,7 +57,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
           .replace(/-+/g, "-")
           .slice(0, 32)
           .toLowerCase();
-        link.download = `edonra-image-${cleanPrompt || "generated"}-${Date.now()}.png`;
+        link.download = `lunaz-image-${cleanPrompt || "generated"}-${Date.now()}.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -102,7 +102,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.download = `edonra-cleaned-${baseName}.${ext}`;
+        link.download = `lunaz-cleaned-${baseName}.${ext}`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -171,7 +171,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
     };
 
     const formatDisplayError = (errText?: string) => {
-      if (!errText) return "EDONRA is temporarily busy. Please tap Retry in a moment.";
+      if (!errText) return "LUNA Z is temporarily busy. Please tap Retry in a moment.";
       let msg = errText;
       try {
         if (msg.includes("{") && msg.includes("}")) {
@@ -202,7 +202,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
         lower.includes("unavailable") ||
         lower.includes("overloaded")
       ) {
-        return "EDONRA is currently experiencing high demand. Please tap Retry in a moment.";
+        return "LUNA Z is currently experiencing high demand. Please tap Retry in a moment.";
       }
       if (
         lower.includes("429") ||
@@ -212,7 +212,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
         return "Rate limit reached. Please wait a few seconds and tap Retry.";
       }
       if (msg.includes("{\n") || msg.startsWith("{") || msg.includes("ApiError")) {
-        return "EDONRA is currently experiencing high demand. Please tap Retry in a moment.";
+        return "LUNA Z is currently experiencing high demand. Please tap Retry in a moment.";
       }
       return msg;
     };
@@ -236,7 +236,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
       >
         {/* Assistant Avatar */}
         {!isUser && (
-          <AidoLogo size="sm" variant="glass-dark" withGlow={false} className="mt-0.5 shrink-0" />
+          <LunaZLogo size="sm" variant="glass-dark" withGlow={false} className="mt-0.5 shrink-0" />
         )}
 
         {/* Message Content Container */}
@@ -249,10 +249,10 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
           <div
             className={`relative rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm leading-relaxed transition-all shadow-2xs ${
               isUser
-                ? "rounded-tr-xs bg-indigo-600 text-white shadow-indigo-500/10"
+                ? "rounded-tr-xs bg-sky-600 text-white shadow-sky-500/10"
                 : message.status === "error"
-                ? "rounded-tl-xs border border-rose-200 bg-rose-50/80 text-slate-800"
-                : "rounded-tl-xs border border-slate-200/90 bg-white text-slate-800"
+                ? "rounded-tl-xs border border-rose-200 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/50 text-slate-800 dark:text-rose-100"
+                : "rounded-tl-xs border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
             }`}
           >
             {isUser ? (
@@ -486,14 +486,14 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                 )}
               </div>
             ) : (
-              <div className="aido-markdown w-full break-words">
+              <div className="lunaz-markdown w-full break-words">
                 {/* Multi-Step Agent Execution Bar */}
                 {message.agentSteps && message.agentSteps.length > 0 && (
-                  <div className="mb-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-2.5 text-xs">
+                  <div className="mb-3 rounded-xl border border-sky-100 dark:border-sky-900 bg-sky-50/50 dark:bg-sky-950/40 p-2.5 text-xs">
                     <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <div className="flex items-center gap-1.5 font-semibold text-indigo-900">
-                        <Cpu className="h-3.5 w-3.5 text-indigo-600" />
-                        <span>EDONRA Agent Workflow</span>
+                      <div className="flex items-center gap-1.5 font-semibold text-sky-900 dark:text-sky-200">
+                        <Cpu className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                        <span>LUNA Z Agent Workflow</span>
                       </div>
                       <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded-md">
                         {message.status === "streaming" ? "Running..." : "Verified"}
@@ -557,49 +557,49 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
 
                     {/* KPI Metrics Strip */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-left">
-                      <div className="rounded-lg border border-slate-200/80 bg-white p-2">
+                      <div className="rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 p-2">
                         <span className="text-[10px] font-semibold text-slate-400 uppercase block">
                           Cleaned Rows
                         </span>
-                        <span className="text-sm font-bold text-slate-900 tabular-nums">
+                        <span className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                           {spreadsheetReport.cleanedRows.toLocaleString()}
                         </span>
                       </div>
-                      <div className="rounded-lg border border-slate-200/80 bg-white p-2">
+                      <div className="rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 p-2">
                         <span className="text-[10px] font-semibold text-slate-400 uppercase block">
                           Columns
                         </span>
-                        <span className="text-sm font-bold text-slate-900 tabular-nums">
+                        <span className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                           {spreadsheetReport.totalColumns}
                         </span>
                       </div>
-                      <div className="rounded-lg border border-slate-200/80 bg-white p-2">
+                      <div className="rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 p-2">
                         <span className="text-[10px] font-semibold text-slate-400 uppercase block">
                           Missing Imputed
                         </span>
-                        <span className="text-sm font-bold text-emerald-700 tabular-nums">
+                        <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                           {spreadsheetReport.missingValuesCount}
                         </span>
                       </div>
-                      <div className="rounded-lg border border-slate-200/80 bg-white p-2">
+                      <div className="rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 p-2">
                         <span className="text-[10px] font-semibold text-slate-400 uppercase block">
                           Duplicates Removed
                         </span>
-                        <span className="text-sm font-bold text-indigo-700 tabular-nums">
+                        <span className="text-sm font-bold text-indigo-700 dark:text-indigo-400 tabular-nums">
                           {spreadsheetReport.removedDuplicateRows}
                         </span>
                       </div>
                     </div>
 
                     {/* Sub-navigation Tabs */}
-                    <div className="flex items-center gap-1 border-b border-slate-200/80 pb-1.5 text-xs">
+                    <div className="flex items-center gap-1 border-b border-slate-200/80 dark:border-slate-700 pb-1.5 text-xs">
                       <button
                         type="button"
                         onClick={() => setActiveSpreadsheetTab("insights")}
                         className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                           activeSpreadsheetTab === "insights"
                             ? "bg-emerald-600 text-white"
-                            : "text-slate-600 hover:bg-slate-200/60"
+                            : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700"
                         }`}
                       >
                         <Sparkles className="h-3 w-3" />
@@ -611,7 +611,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                         className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                           activeSpreadsheetTab === "chart"
                             ? "bg-emerald-600 text-white"
-                            : "text-slate-600 hover:bg-slate-200/60"
+                            : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700"
                         }`}
                       >
                         <BarChart3 className="h-3 w-3" />
@@ -623,7 +623,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                         className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                           activeSpreadsheetTab === "stats"
                             ? "bg-emerald-600 text-white"
-                            : "text-slate-600 hover:bg-slate-200/60"
+                            : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700"
                         }`}
                       >
                         <Table2 className="h-3 w-3" />
@@ -633,10 +633,10 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
 
                     {/* Tab Content */}
                     {activeSpreadsheetTab === "insights" && (
-                      <ul className="space-y-1.5 text-xs text-slate-700 pl-1">
+                      <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 pl-1">
                         {spreadsheetReport.topInsights.map((insight, idx) => (
                           <li key={idx} className="flex items-start gap-2 leading-relaxed">
-                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-800 mt-0.5">
+                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 mt-0.5">
                               {idx + 1}
                             </span>
                             <span>{insight}</span>
@@ -646,8 +646,8 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                     )}
 
                     {activeSpreadsheetTab === "chart" && (
-                      <div className="space-y-2 rounded-lg border border-slate-200/80 bg-white p-3">
-                        <div className="text-[11px] font-bold text-slate-800">
+                      <div className="space-y-2 rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 p-3">
+                        <div className="text-[11px] font-bold text-slate-800 dark:text-slate-100">
                           {spreadsheetReport.chartTitle || "Dataset Distribution"}
                         </div>
                         {spreadsheetReport.chartData && spreadsheetReport.chartData.length > 0 ? (
@@ -665,14 +665,14 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                                 return (
                                   <div key={idx} className="space-y-0.5">
                                     <div className="flex items-center justify-between text-[11px]">
-                                      <span className="truncate font-medium text-slate-700 max-w-[70%]">
+                                      <span className="truncate font-medium text-slate-700 dark:text-slate-300 max-w-[70%]">
                                         {pt.label}
                                       </span>
-                                      <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                                      <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                                         {pt.value.toLocaleString()}
                                       </span>
                                     </div>
-                                    <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                                    <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
                                       <div
                                         className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 transition-all duration-500"
                                         style={{ width: `${widthPct}%` }}
@@ -690,9 +690,9 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                     )}
 
                     {activeSpreadsheetTab === "stats" && (
-                      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                      <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
                         <table className="w-full text-left text-[11px] border-collapse">
-                          <thead className="bg-slate-100 text-slate-800 border-b border-slate-200">
+                          <thead className="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700">
                             <tr>
                               <th className="px-2.5 py-1.5 font-bold">Column</th>
                               <th className="px-2.5 py-1.5 font-bold">Type</th>
@@ -702,23 +702,23 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                               <th className="px-2.5 py-1.5 font-bold">Missing</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                             {spreadsheetReport.columns.map((col, idx) => (
-                              <tr key={idx} className="hover:bg-slate-50">
-                                <td className="px-2.5 py-1.5 font-semibold text-slate-900">{col.column}</td>
-                                <td className="px-2.5 py-1.5 capitalize text-slate-600">{col.type}</td>
-                                <td className="px-2.5 py-1.5 font-mono tabular-nums">
+                              <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-700/40">
+                                <td className="px-2.5 py-1.5 font-semibold text-slate-900 dark:text-slate-100">{col.column}</td>
+                                <td className="px-2.5 py-1.5 capitalize text-slate-600 dark:text-slate-300">{col.type}</td>
+                                <td className="px-2.5 py-1.5 font-mono tabular-nums dark:text-slate-300">
                                   {col.mean !== undefined ? col.mean : "—"}
                                 </td>
-                                <td className="px-2.5 py-1.5 font-mono tabular-nums">
+                                <td className="px-2.5 py-1.5 font-mono tabular-nums dark:text-slate-300">
                                   {col.median !== undefined ? col.median : "—"}
                                 </td>
-                                <td className="px-2.5 py-1.5 font-mono tabular-nums">
+                                <td className="px-2.5 py-1.5 font-mono tabular-nums dark:text-slate-300">
                                   {col.min !== undefined && col.max !== undefined
                                     ? `${col.min} / ${col.max}`
                                     : col.topValues?.[0]?.value || "—"}
                                 </td>
-                                <td className="px-2.5 py-1.5 font-mono tabular-nums text-slate-500">
+                                <td className="px-2.5 py-1.5 font-mono tabular-nums text-slate-500 dark:text-slate-400">
                                   {col.missingCount}
                                 </td>
                               </tr>
@@ -737,63 +737,63 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                     components={{
                       h1({ children, ...props }) {
                         return (
-                          <h1 className="text-lg sm:text-xl font-bold text-slate-900 mt-4 mb-2 pb-1 border-b border-slate-100 tracking-tight flex items-center gap-1.5 flex-wrap" {...props}>
+                          <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 mt-4 mb-2 pb-1 border-b border-slate-100 dark:border-slate-800 tracking-tight flex items-center gap-1.5 flex-wrap" {...props}>
                             {children}
                           </h1>
                         );
                       },
                       h2({ children, ...props }) {
                         return (
-                          <h2 className="text-base sm:text-lg font-bold text-slate-900 mt-3.5 mb-1.5 tracking-tight flex items-center gap-1.5 flex-wrap" {...props}>
+                          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 mt-3.5 mb-1.5 tracking-tight flex items-center gap-1.5 flex-wrap" {...props}>
                             {children}
                           </h2>
                         );
                       },
                       h3({ children, ...props }) {
                         return (
-                          <h3 className="text-sm sm:text-base font-semibold text-slate-900 mt-3 mb-1 tracking-tight flex items-center gap-1.5 flex-wrap" {...props}>
+                          <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 mt-3 mb-1 tracking-tight flex items-center gap-1.5 flex-wrap" {...props}>
                             {children}
                           </h3>
                         );
                       },
                       h4({ children, ...props }) {
                         return (
-                          <h4 className="text-xs sm:text-sm font-semibold text-slate-800 mt-2.5 mb-1 tracking-tight" {...props}>
+                          <h4 className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mt-2.5 mb-1 tracking-tight" {...props}>
                             {children}
                           </h4>
                         );
                       },
                       p({ children, ...props }) {
                         return (
-                          <p className="my-2 text-[13.5px] sm:text-[14.5px] leading-[1.68] text-slate-800" {...props}>
+                          <p className="my-2 text-[13.5px] sm:text-[14.5px] leading-[1.68] text-slate-800 dark:text-slate-200" {...props}>
                             {children}
                           </p>
                         );
                       },
                       strong({ children, ...props }) {
                         return (
-                          <strong className="font-bold text-slate-950" {...props}>
+                          <strong className="font-bold text-slate-950 dark:text-white" {...props}>
                             {children}
                           </strong>
                         );
                       },
                       em({ children, ...props }) {
                         return (
-                          <em className="italic text-slate-800" {...props}>
+                          <em className="italic text-slate-800 dark:text-slate-200" {...props}>
                             {children}
                           </em>
                         );
                       },
                       ul({ children, ...props }) {
                         return (
-                          <ul className="my-2 pl-4 sm:pl-5 space-y-1 list-disc text-[13.5px] sm:text-[14.5px] text-slate-800 marker:text-indigo-500" {...props}>
+                          <ul className="my-2 pl-4 sm:pl-5 space-y-1 list-disc text-[13.5px] sm:text-[14.5px] text-slate-800 dark:text-slate-200 marker:text-sky-500" {...props}>
                             {children}
                           </ul>
                         );
                       },
                       ol({ children, ...props }) {
                         return (
-                          <ol className="my-2 pl-4 sm:pl-5 space-y-1 list-decimal text-[13.5px] sm:text-[14.5px] text-slate-800 marker:font-semibold marker:text-indigo-600" {...props}>
+                          <ol className="my-2 pl-4 sm:pl-5 space-y-1 list-decimal text-[13.5px] sm:text-[14.5px] text-slate-800 dark:text-slate-200 marker:font-semibold marker:text-sky-500" {...props}>
                             {children}
                           </ol>
                         );
@@ -812,15 +812,15 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                         const isLove = rawText.includes("❤️") || rawText.includes("💕");
                         const isSuccess = rawText.includes("✅") || rawText.includes("🎯");
 
-                        let borderClass = "border-indigo-500 bg-indigo-50/50 text-indigo-950";
+                        let borderClass = "border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/30 text-indigo-950 dark:text-indigo-200";
                         if (isWarning) {
-                          borderClass = "border-amber-500 bg-amber-50/60 text-amber-950";
+                          borderClass = "border-amber-500 bg-amber-50/60 dark:bg-amber-950/30 text-amber-950 dark:text-amber-200";
                         } else if (isTip) {
-                          borderClass = "border-emerald-500 bg-emerald-50/60 text-emerald-950";
+                          borderClass = "border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-200";
                         } else if (isLove) {
-                          borderClass = "border-rose-400 bg-rose-50/50 text-rose-950";
+                          borderClass = "border-rose-400 bg-rose-50/50 dark:bg-rose-950/30 text-rose-950 dark:text-rose-200";
                         } else if (isSuccess) {
-                          borderClass = "border-teal-500 bg-teal-50/60 text-teal-950";
+                          borderClass = "border-teal-500 bg-teal-50/60 dark:bg-teal-950/30 text-teal-950 dark:text-teal-200";
                         }
 
                         return (
@@ -848,7 +848,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                       },
                       table({ children, ...props }) {
                         return (
-                          <div className="my-3 overflow-x-auto rounded-xl border border-slate-200 shadow-2xs overscroll-x-contain">
+                          <div className="my-3 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs overscroll-x-contain">
                             <table className="w-full min-w-full text-left text-xs sm:text-sm border-collapse" {...props}>
                               {children}
                             </table>
@@ -857,35 +857,35 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                       },
                       thead({ children, ...props }) {
                         return (
-                          <thead className="bg-slate-100/90 text-slate-900 border-b border-slate-200 font-semibold" {...props}>
+                          <thead className="bg-slate-100/90 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 font-semibold" {...props}>
                             {children}
                           </thead>
                         );
                       },
                       tbody({ children, ...props }) {
                         return (
-                          <tbody className="divide-y divide-slate-100 bg-white" {...props}>
+                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900/60" {...props}>
                             {children}
                           </tbody>
                         );
                       },
                       tr({ children, ...props }) {
                         return (
-                          <tr className="hover:bg-slate-50/80 transition-colors" {...props}>
+                          <tr className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors" {...props}>
                             {children}
                           </tr>
                         );
                       },
                       th({ children, ...props }) {
                         return (
-                          <th className="px-3 py-2 text-xs font-bold text-slate-900 tracking-tight" {...props}>
+                          <th className="px-3 py-2 text-xs font-bold text-slate-900 dark:text-slate-100 tracking-tight" {...props}>
                             {children}
                           </th>
                         );
                       },
                       td({ children, ...props }) {
                         return (
-                          <td className="px-3 py-2 text-xs sm:text-[13px] text-slate-700 leading-normal" {...props}>
+                          <td className="px-3 py-2 text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 leading-normal" {...props}>
                             {children}
                           </td>
                         );
@@ -896,7 +896,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                             href={href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-0.5 text-indigo-600 hover:text-indigo-800 font-medium underline underline-offset-3 hover:underline-offset-4 transition"
+                            className="inline-flex items-center gap-0.5 text-sky-600 dark:text-sky-400 hover:text-sky-800 dark:hover:text-sky-300 font-medium underline underline-offset-3 hover:underline-offset-4 transition"
                             {...props}
                           >
                             <span>{children}</span>
@@ -905,7 +905,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                         );
                       },
                       hr({ ...props }) {
-                        return <hr className="my-3.5 border-t border-slate-200/80" {...props} />;
+                        return <hr className="my-3.5 border-t border-slate-200/80 dark:border-slate-800" {...props} />;
                       },
                       code({ className, children, ...props }) {
                         const match = /language-(\w+)/.exec(className || "");
@@ -915,8 +915,8 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                         if (isMultiLine) {
                           const codeId = `${message.id}-${Math.random()}`;
                           return (
-                            <div className="my-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-900 text-slate-100 shadow-xs">
-                              <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950/80 px-3 py-1.5 text-xs text-slate-400">
+                            <div className="my-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 text-slate-100 shadow-xs">
+                              <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3 py-1.5 text-xs text-slate-400">
                                 <span className="font-mono text-[11px] uppercase tracking-wider font-semibold text-slate-300">
                                   {match ? match[1] : "code"}
                                 </span>
@@ -947,7 +947,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                         }
                         return (
                           <code
-                            className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[12px] sm:text-[12.5px] font-semibold text-indigo-700 border border-slate-200/80"
+                            className="rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[12px] sm:text-[12.5px] font-semibold text-sky-700 dark:text-sky-300 border border-slate-200/80 dark:border-slate-700"
                             {...props}
                           >
                             {children}
@@ -959,30 +959,30 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                     {message.content}
                   </Markdown>
                 ) : message.status === "streaming" ? (
-                  <div className="flex items-center gap-2 py-1 text-slate-500">
-                    <span className="h-2 w-2 animate-ping rounded-full bg-indigo-500"></span>
-                    <span className="text-xs font-medium">EDONRA is thinking...</span>
+                  <div className="flex items-center gap-2 py-1 text-slate-500 dark:text-slate-400">
+                    <span className="h-2 w-2 rounded-full bg-sky-500"></span>
+                    <span className="text-xs font-medium">LUNA Z is thinking...</span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2 py-1 text-slate-500 text-xs italic">
+                  <div className="flex items-center gap-2 py-1 text-slate-500 dark:text-slate-400 text-xs italic">
                     <span>No response content available.</span>
                   </div>
                 )}
 
                 {/* Streaming Cursor */}
                 {message.status === "streaming" && message.content && (
-                  <span className="inline-block h-4 w-1.5 ml-1 animate-pulse bg-indigo-600 align-middle"></span>
+                  <span className="inline-block h-4 w-1.5 ml-1 animate-pulse bg-sky-500 align-middle"></span>
                 )}
 
                 {/* Web Grounding Sources Panel */}
                 {message.sources && message.sources.length > 0 && (
-                  <div className="mt-3 border-t border-slate-100 pt-2.5">
+                  <div className="mt-3 border-t border-slate-100 dark:border-slate-800 pt-2.5">
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-800">
-                        <Globe className="h-3.5 w-3.5 text-sky-600" />
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-800 dark:text-sky-300">
+                        <Globe className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
                         <span>Verified Web Sources ({message.sources.length})</span>
                       </div>
-                      <span className="rounded-md bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 border border-sky-200/60">
+                      <span className="rounded-md bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300 border border-sky-200/60 dark:border-sky-800/60">
                         Live Grounding
                       </span>
                     </div>
@@ -994,18 +994,18 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                           href={source.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group flex items-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50/80 p-2 text-left transition hover:border-sky-300 hover:bg-sky-50/60 hover:shadow-2xs active:scale-98 touch-manipulation min-w-0"
+                          className="group flex items-center gap-2 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/60 p-2 text-left transition hover:border-sky-300 dark:hover:border-sky-700 hover:bg-sky-50/60 dark:hover:bg-sky-950/40 hover:shadow-2xs active:scale-98 touch-manipulation min-w-0"
                           title={source.title}
                         >
-                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white text-slate-500 shadow-2xs group-hover:text-sky-600 group-hover:border-sky-200 border border-slate-200/60">
+                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 shadow-2xs group-hover:text-sky-600 dark:group-hover:text-sky-400 group-hover:border-sky-200 dark:group-hover:border-sky-800 border border-slate-200/60 dark:border-slate-700">
                             <ExternalLink className="h-3 w-3" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-medium text-slate-800 group-hover:text-sky-900 leading-tight">
+                            <p className="truncate text-xs font-medium text-slate-800 dark:text-slate-200 group-hover:text-sky-900 dark:group-hover:text-sky-200 leading-tight">
                               {source.title || source.domain || "Web Link"}
                             </p>
                             {source.domain && (
-                              <p className="truncate text-[10px] text-slate-500 group-hover:text-sky-700">
+                              <p className="truncate text-[10px] text-slate-500 dark:text-slate-400 group-hover:text-sky-700 dark:group-hover:text-sky-300">
                                 {source.domain}
                               </p>
                             )}
@@ -1033,14 +1033,14 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                 <button
                   type="button"
                   onClick={handleCopyMessage}
-                  className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition active:scale-95 touch-manipulation cursor-pointer"
+                  className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition active:scale-95 touch-manipulation cursor-pointer"
                   title="Copy response"
                   aria-label="Copy response text"
                 >
                   {copied ? (
                     <>
-                      <Check className="h-3 w-3 text-emerald-600" />
-                      <span className="text-emerald-600 font-medium">Copied</span>
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">Copied</span>
                     </>
                   ) : (
                     <>
@@ -1055,7 +1055,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                   <button
                     type="button"
                     onClick={onRegenerate}
-                    className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition active:scale-95 touch-manipulation cursor-pointer"
+                    className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition active:scale-95 touch-manipulation cursor-pointer"
                     title="Regenerate response"
                     aria-label="Regenerate response"
                   >
@@ -1070,16 +1070,16 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
                   onClick={toggleSpeech}
                   className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 transition active:scale-95 touch-manipulation cursor-pointer ${
                     isPlayingSpeech
-                      ? "font-semibold text-indigo-600 bg-indigo-50"
-                      : "text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                      ? "font-semibold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60"
+                      : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                   }`}
                   title={isPlayingSpeech ? "Stop reading aloud" : "Read response aloud (Voice output)"}
                   aria-label={isPlayingSpeech ? "Stop voice output" : "Read response aloud"}
                 >
                   {isPlayingSpeech ? (
                     <>
-                      <Square className="h-3 w-3 fill-indigo-600 text-indigo-600 animate-pulse" />
-                      <span className="text-indigo-600">Stop</span>
+                      <Square className="h-3 w-3 fill-sky-600 dark:fill-sky-400 text-sky-600 dark:text-sky-400 animate-pulse" />
+                      <span className="text-sky-600 dark:text-sky-400">Stop</span>
                     </>
                   ) : (
                     <>
@@ -1095,7 +1095,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
 
         {/* User Avatar */}
         {isUser && (
-          <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-700 shadow-xs mt-0.5">
+          <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-xs mt-0.5">
             <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </div>
         )}

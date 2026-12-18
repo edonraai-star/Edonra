@@ -890,12 +890,12 @@ export const StudyPlannerModal: React.FC<StudyPlannerModalProps> = ({
 
                         {/* Actions: Start, Edit, Delete */}
                         <div className="flex items-center gap-1 shrink-0">
-                          {/* Start button (starts chat with EDONRA) */}
+                          {/* Start button (starts chat with LUNA Z) */}
                           <button
                             type="button"
                             onClick={() => handleStartTask(task)}
                             className="flex items-center gap-1 rounded-xl bg-indigo-600 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-2xs hover:bg-indigo-700 transition active:scale-95 touch-manipulation cursor-pointer"
-                            title="Start study session with EDONRA"
+                            title="Start study session with LUNA Z"
                           >
                             <Play className="h-3 w-3 fill-white" />
                             <span>Start</span>

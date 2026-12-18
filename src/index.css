@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @import "katex/dist/katex.min.css";
 
 @keyframes slideInLeft {
@@ -33,7 +34,7 @@
     min-height: 100dvh;
     margin: 0;
     padding: 0;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -57,7 +58,7 @@
     -webkit-user-select: none;
     user-select: none;
   }
-  input, textarea, [contenteditable="true"], .edonra-markdown, .aido-markdown {
+  input, textarea, [contenteditable="true"], .lunaz-markdown, .edonra-markdown, .aido-markdown {
     -webkit-user-select: text;
     user-select: text;
   }
@@ -83,7 +84,7 @@
 }
 
 /* Refined Markdown styling for mobile & desktop */
-.edonra-markdown,
+.lunaz-markdown,
 .edonra-markdown,
 .aido-markdown {
   line-height: 1.68;
@@ -93,8 +94,46 @@
   word-break: break-word;
 }
 
+.dark .lunaz-markdown,
+.dark .edonra-markdown,
+.dark .aido-markdown {
+  color: #e2e8f0;
+}
+
+.dark .lunaz-markdown h1,
+.dark .lunaz-markdown h2,
+.dark .lunaz-markdown h3,
+.dark .lunaz-markdown h4,
+.dark .lunaz-markdown strong,
+.dark .aido-markdown h1,
+.dark .aido-markdown h2,
+.dark .aido-markdown h3,
+.dark .aido-markdown h4,
+.dark .aido-markdown strong {
+  color: #f8fafc;
+}
+
+.dark .lunaz-markdown blockquote,
+.dark .aido-markdown blockquote {
+  background-color: #0f172a;
+  color: #cbd5e1;
+}
+
+.dark .lunaz-markdown th,
+.dark .lunaz-markdown td,
+.dark .aido-markdown th,
+.dark .aido-markdown td {
+  border-color: #334155;
+}
+
+.dark .lunaz-markdown th,
+.dark .aido-markdown th {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+
 @media (min-width: 640px) {
-  .edonra-markdown,
+  .lunaz-markdown,
   .edonra-markdown,
   .aido-markdown {
     font-size: 0.965rem;
@@ -102,29 +141,29 @@
   }
 }
 
-.edonra-markdown p,
+.lunaz-markdown p,
 .edonra-markdown p,
 .aido-markdown p {
   margin-top: 0.5rem;
   margin-bottom: 0.5rem;
 }
 
-.edonra-markdown p:first-child,
+.lunaz-markdown p:first-child,
 .edonra-markdown p:first-child,
 .aido-markdown p:first-child {
   margin-top: 0;
 }
 
-.edonra-markdown p:last-child,
+.lunaz-markdown p:last-child,
 .edonra-markdown p:last-child,
 .aido-markdown p:last-child {
   margin-bottom: 0;
 }
 
-.edonra-markdown h1,
-.edonra-markdown h2,
-.edonra-markdown h3,
-.edonra-markdown h4,
+.lunaz-markdown h1,
+.lunaz-markdown h2,
+.lunaz-markdown h3,
+.lunaz-markdown h4,
 .edonra-markdown h1,
 .edonra-markdown h2,
 .edonra-markdown h3,
@@ -141,13 +180,13 @@
   line-height: 1.35;
 }
 
-.edonra-markdown h1, .edonra-markdown h1, .aido-markdown h1 { font-size: 1.25rem; }
-.edonra-markdown h2, .edonra-markdown h2, .aido-markdown h2 { font-size: 1.125rem; }
-.edonra-markdown h3, .edonra-markdown h3, .aido-markdown h3 { font-size: 1rem; }
-.edonra-markdown h4, .edonra-markdown h4, .aido-markdown h4 { font-size: 0.9375rem; }
+.lunaz-markdown h1, .edonra-markdown h1, .aido-markdown h1 { font-size: 1.25rem; }
+.lunaz-markdown h2, .edonra-markdown h2, .aido-markdown h2 { font-size: 1.125rem; }
+.lunaz-markdown h3, .edonra-markdown h3, .aido-markdown h3 { font-size: 1rem; }
+.lunaz-markdown h4, .edonra-markdown h4, .aido-markdown h4 { font-size: 0.9375rem; }
 
-.edonra-markdown ul,
-.edonra-markdown ol,
+.lunaz-markdown ul,
+.lunaz-markdown ol,
 .edonra-markdown ul,
 .edonra-markdown ol,
 .aido-markdown ul, 
@@ -157,15 +196,15 @@
   padding-left: 1.25rem;
 }
 
-.edonra-markdown ul, .edonra-markdown ul, .aido-markdown ul {
+.lunaz-markdown ul, .edonra-markdown ul, .aido-markdown ul {
   list-style-type: disc;
 }
 
-.edonra-markdown ol, .edonra-markdown ol, .aido-markdown ol {
+.lunaz-markdown ol, .edonra-markdown ol, .aido-markdown ol {
   list-style-type: decimal;
 }
 
-.edonra-markdown li,
+.lunaz-markdown li,
 .edonra-markdown li,
 .aido-markdown li {
   margin-top: 0.25rem;
@@ -173,21 +212,21 @@
   padding-left: 0.15rem;
 }
 
-.edonra-markdown li::marker,
+.lunaz-markdown li::marker,
 .edonra-markdown li::marker,
 .aido-markdown li::marker {
-  color: #6366f1;
+  color: #0284c7;
 }
 
-.edonra-markdown strong,
+.lunaz-markdown strong,
 .edonra-markdown strong,
 .aido-markdown strong {
   font-weight: 700;
   color: #0f172a;
 }
 
-.edonra-markdown sub,
-.edonra-markdown sup,
+.lunaz-markdown sub,
+.lunaz-markdown sup,
 .edonra-markdown sub,
 .edonra-markdown sup,
 .aido-markdown sub,
@@ -200,18 +239,18 @@
   font-feature-settings: "sups" 1, "subs" 1;
 }
 
-.edonra-markdown sup, .edonra-markdown sup, .aido-markdown sup {
+.lunaz-markdown sup, .edonra-markdown sup, .aido-markdown sup {
   top: -0.45em;
 }
 
-.edonra-markdown sub, .edonra-markdown sub, .aido-markdown sub {
+.lunaz-markdown sub, .edonra-markdown sub, .aido-markdown sub {
   bottom: -0.2em;
 }
 
-.edonra-markdown blockquote,
+.lunaz-markdown blockquote,
 .edonra-markdown blockquote,
 .aido-markdown blockquote {
-  border-left: 3.5px solid #6366f1;
+  border-left: 3.5px solid #0ea5e9;
   background-color: #f8fafc;
   border-radius: 0 0.75rem 0.75rem 0;
   padding: 0.6rem 0.95rem;
@@ -219,7 +258,7 @@
   color: #334155;
 }
 
-.edonra-markdown table,
+.lunaz-markdown table,
 .edonra-markdown table,
 .aido-markdown table {
   width: 100%;
@@ -231,8 +270,8 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.edonra-markdown th,
-.edonra-markdown td,
+.lunaz-markdown th,
+.lunaz-markdown td,
 .edonra-markdown th,
 .edonra-markdown td,
 .aido-markdown th, 
@@ -242,28 +281,28 @@
   text-align: left;
 }
 
-.edonra-markdown th, .edonra-markdown th, .aido-markdown th {
+.lunaz-markdown th, .edonra-markdown th, .aido-markdown th {
   background-color: #f1f5f9;
   font-weight: 600;
   color: #0f172a;
 }
 
-.edonra-markdown a,
+.lunaz-markdown a,
 .edonra-markdown a,
 .aido-markdown a {
-  color: #4f46e5;
+  color: #0284c7;
   text-decoration: underline;
   text-underline-offset: 3px;
   font-weight: 500;
 }
 
-.edonra-markdown a:hover,
+.lunaz-markdown a:hover,
 .edonra-markdown a:hover,
 .aido-markdown a:hover {
-  color: #4338ca;
+  color: #0369a1;
 }
 
-.edonra-markdown hr,
+.lunaz-markdown hr,
 .edonra-markdown hr,
 .aido-markdown hr {
   border: 0;
@@ -284,6 +323,12 @@
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
   text-align: center;
+}
+
+.dark .katex-display {
+  background-color: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
 }
 
 .katex {

@@ -276,7 +276,7 @@ export const PremiumVoiceOrb: React.FC<PremiumVoiceOrbProps> = ({
       className={`relative flex items-center justify-center cursor-pointer select-none ${className}`}
       onClick={onClick}
       style={{ width: size, height: size }}
-      title="EDONRA Continuous Voice AI"
+      title="LUNA Z Continuous Voice AI"
     >
       <canvas
         ref={canvasRef}
